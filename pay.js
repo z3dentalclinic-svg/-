@@ -1,4 +1,4 @@
-/* pay.js — pay_ui 0.1 (Andrew, 2026-11-24): пополнение баланса картой через Paddle и кнопка «Удалить аккаунт».
+/* pay.js — pay_ui 0.2 (Andrew, 2026-11-24; 0.2 от 2026-11-27 — произвольная сумма пополнения): пополнение баланса картой через Paddle и кнопка «Удалить аккаунт».
    Дополнение к приложению (app v2.1 / v2.2), подключается ОДНОЙ строкой в самом конце index.html, перед </body>:
        <script src="pay.js"></script>
    Откат = убрать эту строку. Сам index.html не меняется.
@@ -12,7 +12,7 @@
    Опирается на то, что уже есть в приложении: API, apiMode, getKey, setKey, _rawFetch, esc, CAB.topup, CAB.load,
    окно #cmodal / #cmbg, блок #cabBox, вкладки #cabTabs. */
 (function () {
-  var BUILD = 'pay_ui 0.1';
+  var BUILD = 'pay_ui 0.2';   // 0.2: произвольная сумма пополнения (2026-11-27)
   var WORD = 'УДАЛИТЬ';
   var cfg = null, cfgAt = 0, paddleLoading = null, waitingRef = null;
   var oldTopup = window.CAB && CAB.topup;
@@ -100,37 +100,83 @@
     done.disabled = false;
   }
 
+  /* pay_ui 0.1 (точка отката): четыре фиксированные суммы кнопками, количество всегда 1
+  //   async function topup() {
+  //     var c = await config(true);
+  //     if (!c.enabled) { if (oldTopup) oldTopup(); return; }           // оплата не подключена — прежняя заявка владельцу
+  //     var btns = c.packs.map(function (a) {
+  //       return '<button class="pbtn" data-a="' + a + '" style="min-width:86px">' + usd(a) + '</button>';
+  //     }).join('');
+  //     var m = show('<h3>Пополнить баланс</h3><p>Выберите сумму. Оплата картой — в защищённом окне Paddle.</p>' +
+  //       '<div id="payPacks" style="display:flex;gap:10px;flex-wrap:wrap;margin:16px 0 4px">' + btns + '</div>' +
+  //       '<p style="font-size:12.5px;color:#8A8A86;line-height:1.45;margin-top:12px">К сумме может добавиться налог вашей страны — итог покажет окно оплаты. ' +
+  //       'Неиспользованный остаток внесённых денег возвращается по запросу в течение ' + c.refund_days + ' дней.' +
+  //       (c.sandbox ? ' <b style="color:#B45309">Тестовый режим: деньги не списываются.</b>' : '') + '</p>' +
+  //       '<div id="payErr"></div><div class="ft"><button class="chip" id="payCancel">Отмена</button></div>');
+  //     document.getElementById('payCancel').onclick = hide;
+  //     m.querySelectorAll('#payPacks button').forEach(function (b) {
+  //       b.onclick = async function () {
+  //         errBox('');
+  //         m.querySelectorAll('#payPacks button').forEach(function (x) { x.disabled = true; });
+  //         try {
+  //           var s = await call('POST', '/cabinet/pay/start', { amount: parseFloat(b.dataset.a) });
+  //           await loadPaddle();
+  //           waitingRef = s.ref;
+  //           hide();
+  //           var o = { items: [{ priceId: s.price_id, quantity: 1 }], customData: { ref: s.ref }, settings: { displayMode: 'overlay', locale: 'ru' } };
+  //           if (s.email) o.customer = { email: s.email };
+  //           Paddle.Checkout.open(o);
+  //         } catch (e) {
+  //           m.querySelectorAll('#payPacks button').forEach(function (x) { x.disabled = false; });
+  //           errBox(e.error || 'Не получилось открыть оплату');
+  //         }
+  //       };
+  //     });
+  //   }
+  */
+  // pay_ui 0.2: сумма произвольная, от c.min до c.max с шагом c.step; быстрые кнопки подставляют сумму в поле
   async function topup() {
     var c = await config(true);
     if (!c.enabled) { if (oldTopup) oldTopup(); return; }           // оплата не подключена — прежняя заявка владельцу
-    var btns = c.packs.map(function (a) {
-      return '<button class="pbtn" data-a="' + a + '" style="min-width:86px">' + usd(a) + '</button>';
+    var quick = (c.packs || []).map(function (a) {
+      return '<button class="chip" data-a="' + a + '">' + usd(a) + '</button>';
     }).join('');
-    var m = show('<h3>Пополнить баланс</h3><p>Выберите сумму. Оплата картой — в защищённом окне Paddle.</p>' +
-      '<div id="payPacks" style="display:flex;gap:10px;flex-wrap:wrap;margin:16px 0 4px">' + btns + '</div>' +
+    var m = show('<h3>Пополнить баланс</h3><p>Сумма от ' + usd(c.min) + ' до ' + usd(c.max) + ' за одно пополнение. Оплата картой — в защищённом окне Paddle.</p>' +
+      '<label style="margin-top:14px">Сумма, $</label>' +
+      '<input id="payAmt" type="number" inputmode="decimal" min="' + c.min + '" max="' + c.max + '" step="' + c.step + '" value="' + (c.packs && c.packs.length > 1 ? c.packs[1] : c.min) + '">' +
+      '<div id="payPacks" style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 4px">' + quick + '</div>' +
       '<p style="font-size:12.5px;color:#8A8A86;line-height:1.45;margin-top:12px">К сумме может добавиться налог вашей страны — итог покажет окно оплаты. ' +
       'Неиспользованный остаток внесённых денег возвращается по запросу в течение ' + c.refund_days + ' дней.' +
       (c.sandbox ? ' <b style="color:#B45309">Тестовый режим: деньги не списываются.</b>' : '') + '</p>' +
-      '<div id="payErr"></div><div class="ft"><button class="chip" id="payCancel">Отмена</button></div>');
+      '<div id="payErr"></div><div class="ft"><button class="chip" id="payCancel">Отмена</button><button class="pbtn sm" id="payGo">Оплатить</button></div>');
+    var inp = document.getElementById('payAmt'), go = document.getElementById('payGo');
     document.getElementById('payCancel').onclick = hide;
-    m.querySelectorAll('#payPacks button').forEach(function (b) {
-      b.onclick = async function () {
-        errBox('');
-        m.querySelectorAll('#payPacks button').forEach(function (x) { x.disabled = true; });
-        try {
-          var s = await call('POST', '/cabinet/pay/start', { amount: parseFloat(b.dataset.a) });
-          await loadPaddle();
-          waitingRef = s.ref;
-          hide();
-          var o = { items: [{ priceId: s.price_id, quantity: 1 }], customData: { ref: s.ref }, settings: { displayMode: 'overlay', locale: 'ru' } };
-          if (s.email) o.customer = { email: s.email };
-          Paddle.Checkout.open(o);
-        } catch (e) {
-          m.querySelectorAll('#payPacks button').forEach(function (x) { x.disabled = false; });
-          errBox(e.error || 'Не получилось открыть оплату');
-        }
-      };
-    });
+    m.querySelectorAll('#payPacks button').forEach(function (b) { b.onclick = function () { inp.value = b.dataset.a; errBox(''); inp.focus(); }; });
+    function amount() {                                             // → сумма или null; запятая вместо точки принимается
+      var v = parseFloat(String(inp.value).replace(',', '.'));
+      if (!isFinite(v)) return null;
+      v = Math.round(v * 100) / 100;
+      var q = Math.round(v / c.step);
+      if (v < c.min || v > c.max || Math.abs(q * c.step - v) > 0.004) return null;
+      return v;
+    }
+    go.onclick = async function () {
+      errBox('');
+      var v = amount();
+      if (v === null) { errBox('Введите сумму от ' + usd(c.min) + ' до ' + usd(c.max) + ', с шагом ' + usd(c.step) + '.'); return; }
+      go.disabled = true;
+      try {
+        var s = await call('POST', '/cabinet/pay/start', { amount: v });
+        await loadPaddle();
+        waitingRef = s.ref;
+        hide();
+        var o = { items: [{ priceId: s.price_id, quantity: s.quantity || 1 }], customData: { ref: s.ref }, settings: { displayMode: 'overlay', locale: 'ru' } };
+        if (s.email) o.customer = { email: s.email };
+        Paddle.Checkout.open(o);
+      } catch (e) { go.disabled = false; errBox(e.error || 'Не получилось открыть оплату'); }
+    };
+    inp.onkeydown = function (e) { if (e.key === 'Enter') go.click(); };
+    inp.focus(); inp.select();
   }
 
   // ─── удаление аккаунта ───
