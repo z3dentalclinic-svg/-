@@ -6,6 +6,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Kaushan+Script&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script><!-- экспорт Excel, карта контента, портрет -->
+<!-- app v2.2 (2026-11-22): вход через Google в окне входа (сервер ag_0.7: /access/google, /access/logout); вход по ключу остаётся -->
 <!-- app v2.1 (2026-09-27): дизайн first_screen.html перенесён на логику app v1.4; API, ключ, очередь, кабинет /cabinet/* — как в v1.4 -->
 <style>
 
@@ -775,6 +776,15 @@ html[data-run="on"] .stage{display:none}
 .pbtn.sm{height:30px;padding:0 14px;border-radius:15px;font-size:12.5px}
 #keyBg{z-index:1000}
 #keyBg input{width:100%}
+/* app v2.2: вход через Google в окне входа */
+#gWrap{display:none;margin:14px 0 2px}
+#gWrap.on{display:block}
+#gBtn{display:flex;justify-content:center;min-height:44px}
+#gWrap .g-note{margin:10px 0 0;text-align:center;font-size:12.5px}
+#gMsg{margin:10px 0 0;text-align:center;font-size:13px;color:var(--amb);display:none}
+#gMsg.on{display:block}
+#gWrap .g-or{display:flex;align-items:center;gap:12px;margin:18px 0 12px;font-size:12px;color:#9CA3AF}
+#gWrap .g-or:before,#gWrap .g-or:after{content:"";flex:1;height:1px;background:#E2DFD8}
 /* кабинет: экран вместо поиска */
 .cab.show{display:block}
 .cab .msg{padding:10px 14px;border-radius:10px;font-size:13px;margin-bottom:12px}
@@ -1006,7 +1016,7 @@ html:not([data-run="on"]) .after{display:none!important}
           <small>Другие языки — после беты</small></div></div>
       <div class="user" id="userBox">
         <!-- было «Войти» — временно «Ключ» на время теста 2026-09-27 -->
-        <button id="loginBtn" onclick="askKey('')"><svg class="ki" viewBox="0 0 24 24" aria-hidden="true"><circle cx="7.5" cy="15.5" r="4.5"/><path d="M10.7 12.3 20 3"/><path d="M16 7l3 3"/><path d="M18.5 4.5l2 2"/></svg>Ключ</button>
+        <button id="loginBtn" onclick="askKey('')"><svg class="ki" viewBox="0 0 24 24" aria-hidden="true"><circle cx="7.5" cy="15.5" r="4.5"/><path d="M10.7 12.3 20 3"/><path d="M16 7l3 3"/><path d="M18.5 4.5l2 2"/></svg>Войти</button><!-- v2.1 было: «Ключ» (временно на время теста) -->
         <button id="userBtn" style="display:none" onclick="toggleMenu()"><span class="nm" id="userName"></span><span class="ch">▼</span></button>
         <div class="menu" id="menu">
           <a onclick="uiNav('profile')">Профиль</a><a onclick="uiNav('referral')">Рефералы</a><a onclick="toggleMenu();askKey('')">Сменить ключ</a>
@@ -1020,7 +1030,8 @@ html:not([data-run="on"]) .after{display:none!important}
 <div id="searchView"><!-- app: экран поиска -->
   <div class="hero">
   <div class="stage">
-    <div class="slogan"><span class="a">Always</span> Fucking Good Solution</div>
+    <!-- v2.2 было: <div class="slogan"><span class="a">Always</span> Fucking Good Solution</div> — заменён на слоган сайта 2026-11-22 -->
+    <div class="slogan"><span class="a">Research</span> first.</div>
   </div>
   <div class="plate">
     <div class="filters">
@@ -1141,9 +1152,20 @@ html:not([data-run="on"]) .after{display:none!important}
 <div class="cmbg" id="cmbg"><div class="cmodal" id="cmodal"></div></div>
 
 <!-- окно ввода ключа (v4.15, в нашем стиле) -->
+<!-- v2.1 (точка отката): заголовок окна и подсказка
+    <h3>Ключ доступа</h3>
+    <p id="keyMsg">Введите ключ, который вам прислали. Он запоминается только в этом браузере.</p>
+-->
 <div id="keyBg" class="cmbg" style="display:none;">
   <div class="cmodal">
-    <h3>Ключ доступа</h3>
+    <h3>Вход</h3>
+    <!-- app v2.2: кнопка Google показывается, когда сервер сообщает, что вход через Google включён, и страница открыта с сайта (не с диска) -->
+    <div id="gWrap">
+      <div id="gBtn"></div>
+      <p class="g-note">Новому аккаунту — стартовый баланс, чтобы попробовать сервис.</p>
+      <p id="gMsg"></p>
+      <div class="g-or">или ключ доступа</div>
+    </div>
     <p id="keyMsg">Введите ключ, который вам прислали. Он запоминается только в этом браузере.</p>
     <input type="password" id="keyIn" placeholder="ключ" onkeydown="if(event.key==='Enter')saveKey()">
     <div class="ft" style="justify-content:space-between"><button class="chip" onclick="forgetKey()">Забыть ключ</button>
@@ -1152,7 +1174,8 @@ html:not([data-run="on"]) .after{display:none!important}
 </div>
 
 <script>
-var API = {local:'http://127.0.0.1:8000', prod:'https://semantic-agent-backend.onrender.com'};
+// var API = {local:'http://127.0.0.1:8000', prod:'https://semantic-agent-backend.onrender.com'};   // до 02.12.2026 (Render)
+var API = {local:'http://127.0.0.1:8000', prod:'https://api.fgstools.io'};
 var apiMode = (location.search.indexOf('local=1') !== -1) ? 'local' : 'prod';   // app: ?local=1 для отладки
 
 // ═══ v4.15: ключ доступа (access_gate). Все существующие fetch-вызовы не правились: обёртка над window.fetch
@@ -1168,6 +1191,7 @@ function askKey(msg) {
     var m = document.getElementById('keyMsg');
     if (msg) m.innerHTML = '<span style="color:var(--red)">' + esc(msg) + '</span>';
     document.getElementById('keyIn').value = '';
+    gMsg(''); gInit();                                   // app v2.2
     document.getElementById('keyBg').style.display = 'flex';
     document.getElementById('keyIn').focus();
   });
@@ -1178,8 +1202,56 @@ function _keyDone(k) {
   w.forEach(function(r) { r(k); });
 }
 function saveKey() { var k = document.getElementById('keyIn').value.trim(); if (!k) return; setKey(k); _keyDone(k); _accSpent = null; _accLast = 0; accRefresh(); loadProjects(); }
-function forgetKey() { setKey(''); _keyDone(''); accRefresh(); }
+// function forgetKey() { setKey(''); _keyDone(''); accRefresh(); }   // v2.1 (точка отката)
+function forgetKey() {                                 // app v2.2: «Выйти» ещё и гасит сессию входа через Google на сервере
+  var old = getKey();
+  if (old) { try { _rawFetch(API[apiMode] + '/access/logout', {method: 'POST', headers: {'Authorization': 'Bearer ' + old}}).catch(function() {}); } catch (e) {} }
+  try { if (window.google && google.accounts && google.accounts.id) google.accounts.id.disableAutoSelect(); } catch (e) {}
+  setKey(''); _keyDone(''); accRefresh();
+}
 var _rawFetch = window.fetch.bind(window);
+
+// ═══ app v2.2: вход через Google. Сервер (ag_0.7) отдаёт Client ID в /access/health; кнопку рисует библиотека Google.
+// Google подтверждает личность → /access/google → наш обычный токен в тот же слот, что и ключ. С диска (file://) Google
+// кнопку не показывает — там остаётся вход по ключу. Сервер старой сборки или вход выключен — окно как в v2.1. ═══
+var _gState = '';                                      // '' → 'loading' → 'on' | 'off'
+function gMsg(t) { var m = document.getElementById('gMsg'); m.textContent = t || ''; m.className = t ? 'on' : ''; }
+function gInit() {
+  if (_gState) return;
+  if (location.protocol !== 'https:' && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') { _gState = 'off'; return; }
+  _gState = 'loading';
+  _rawFetch(API[apiMode] + '/access/health').then(function(r) { return r.json(); }).then(function(h) {
+    if (!h || !h.google || !h.google_client_id) { _gState = 'off'; return; }
+    var s = document.createElement('script');
+    s.src = 'https://accounts.google.com/gsi/client'; s.async = true;
+    s.onerror = function() { _gState = 'off'; };
+    s.onload = function() {
+      try {
+        google.accounts.id.initialize({client_id: h.google_client_id, callback: gCredential, auto_select: false});
+        google.accounts.id.renderButton(document.getElementById('gBtn'),
+          {type: 'standard', theme: 'outline', size: 'large', shape: 'pill', text: 'signin_with', logo_alignment: 'left', width: 300, locale: 'ru'});
+        document.getElementById('gWrap').className = 'on'; _gState = 'on';
+      } catch (e) { _gState = 'off'; }
+    };
+    document.head.appendChild(s);
+  }).catch(function() { _gState = '';                  // сервер не ответил — попробуем при следующем открытии окна
+  });
+}
+async function gCredential(resp) {
+  if (!resp || !resp.credential) { gMsg('Google не передал подтверждение. Попробуйте ещё раз.'); return; }
+  gMsg('Входим…');
+  var r, d;
+  try {
+    r = await _rawFetch(API[apiMode] + '/access/google', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({credential: resp.credential})});
+    d = await r.json();
+  } catch (e) { gMsg('Сервер не отвечает. Попробуйте ещё раз.'); return; }
+  if (!r.ok || !d || !d.token) { gMsg((d && d.error) || 'Не удалось войти.'); return; }
+  gMsg('');
+  setKey(d.token); _keyDone(d.token); _accSpent = null; _accLast = 0;
+  if (d.new) _accNote = 'Аккаунт создан. На балансе ' + moneyFmt(d.balance) + '.';
+  accRefresh(); loadProjects();
+}
+document.addEventListener('DOMContentLoaded', gInit);
 window.fetch = async function(url, opt) {
   var u = String(url);
   var ours = Object.keys(API).some(function(k) { return u.indexOf(API[k]) === 0; });
@@ -1978,7 +2050,7 @@ var blockedItems = [], bFilter = 'all';
 // var AP_BUILD = 'app v1.2 (operation progress bar for minus/intents/pages/portrait with steps + timer; «К поиску» in cabinet, «Кабинет» toggles back, 2026-09-22)';
 // var AP_BUILD = 'app v1.3 (server run queue: position + waited shown during request, total queue wait in status, 2026-09-22)';
 // var AP_BUILD = 'app v1.4 (op time in cost cards; cabinet currency USD/EUR/UAH/PLN/GBP with daily rate, 2026-09-22)';
-var AP_BUILD = 'app v2.1 (design first_screen: header, capsule, modules, results, blocked+unlock, floating copy/download, cabinet redesign, currency everywhere, closed beta, mobile; logic v1.4, 2026-09-27)';
+var AP_BUILD = 'app v2.2 (Google sign-in in the login window; design first_screen: header, capsule, modules, results, blocked+unlock, floating copy/download, cabinet redesign, currency everywhere, closed beta, mobile; logic v1.4, 2026-09-27)';
 // Режим поиска: 'direct' — старый путь /api/light-search без изменений;
 // 'relevant' — воркер /api/relevant-search (сид ‖ генерация → варианты → контейнер),
 // v4.2: фильтры подключены — каждый источник фильтруется СО СВОИМ сидом по конвейеру.
@@ -3748,5 +3820,11 @@ function needKeysHint() {
 }
 
 </script>
+<!-- pay_ui 0.1 (2026-11-27): пополнение через Paddle и удаление аккаунта. Откат = убрать следующую строку. -->
+<script src="pay.js?v=2"></script>
+<!-- kp_ui 0.3 (2026-11-28): колонки планировщика Google (частота, конкуренция, ставки, цена клика, цена лида), сортировка по клику на заголовок, метки источника ключа. Откат = убрать следующую строку. -->
+<script src="planner.js?v=4"></script>
+<!-- ledger_ui 0.1 (2026-11-29): вкладка «Платежи» в кабинете — пополнения и списания по дням, списания одной строкой на сид. Откат = убрать следующую строку. -->
+<script src="ledger.js?v=1"></script>
 </body>
 </html>
