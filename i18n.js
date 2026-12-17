@@ -1,6 +1,6 @@
-/* i18n.js — i18n 0.1 (Andrew, 2026-12-17): английский язык интерфейса парсера.
+/* i18n.js — i18n 0.2 (Andrew, 2026-12-17): английский язык интерфейса парсера. 0.2: фразы app v2.3 (открытие прогона, «не по теме»).
    Подключается ОДНОЙ строкой в <head> index.html, ДО основного скрипта:
-       <script src="i18n.js?v=1"></script>
+       <script src="i18n.js?v=2"></script>
    Откат = убрать эту строку: в index.html и дополнениях есть запасные функции-пустышки, страница снова только на русском.
 
    Как устроено:
@@ -19,7 +19,8 @@
    Новый язык = ещё один словарь рядом с EN и строка в LANGS. */
 (function () {
   'use strict';
-  var BUILD = 'i18n 0.1';
+  // var BUILD = 'i18n 0.1';
+  var BUILD = 'i18n 0.2';
   var SLOT = 'fgs_lang', BACK = 'fgs_lang_back';
   var LANGS = { ru: { name: 'Русский', locale: 'ru-RU' }, en: { name: 'English', locale: 'en-GB' } };
 
@@ -92,6 +93,8 @@
     'Не удалось создать проект': 'Could not create the project', 'сервер не отвечает': 'the server is not responding',
     'Не удалось открыть прогон:': 'Could not open the run:', 'Открыт сохранённый прогон «': 'Opened the saved run “', '» от': '” from',
     '. Новые операции по нему тарифицируются как обычно.': '. New steps on it are charged as usual.',
+    'Открываем прогон': 'Opening the run', 'Загружаем сохранённые результаты…': 'Loading the saved results…', 'Загружено': 'Loaded',
+    'Прогон не загрузился: сервер не отвечает. Попробуйте ещё раз.': 'The run did not load: the server is not responding. Please try again.',
     // кабинет
     'Сервер не отвечает. Если это первый запрос за долгое время — подождите минуту и повторите.':
       'The server is not responding. Wait a minute and try again.',
@@ -224,7 +227,7 @@
     'Собираем подсказки': 'Collecting suggestions', 'Чистим: гео, тема, дубли': 'Cleaning: locations, topic, duplicates', 'Готово за': 'Done in', 'шаг': 'step',
     'Поиск · Релевантный': 'Search · Relevant', 'Поиск · Прямой': 'Search · Direct',
     'Отметьте ключи в таблице': 'Tick keywords in the table', 'Скопировано:': 'Copied:', 'Не удалось скопировать': 'Could not copy', 'Скачано:': 'Downloaded:',
-    'под вопросом': 'uncertain', 'не прошёл фильтры': 'did not pass the filters', 'Кластер': 'Cluster', 'Ключи': 'Keywords',
+    'под вопросом': 'uncertain', 'не прошёл фильтры': 'did not pass the filters', 'не по теме': 'not about the topic', 'Кластер': 'Cluster', 'Ключи': 'Keywords',
     'Сначала выберите ключи': 'Select keywords first',
     'Отметьте галочками ключи, по которым будете рекламироваться, — минус-слова строятся от них.': 'Tick the keywords you will advertise on. Negative keywords are built from them.',
     // переключение языка

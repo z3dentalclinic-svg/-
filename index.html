@@ -6,8 +6,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Kaushan+Script&display=swap" rel="stylesheet">
 <!-- i18n 0.1 (2026-12-17): язык интерфейса, русский и английский. Откат = убрать следующую строку: страница останется только на русском. -->
-<script src="i18n.js?v=1"></script>
+<script src="i18n.js?v=2"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script><!-- экспорт Excel, карта контента, портрет -->
+<!-- app v2.3 (2026-12-17): прогон из истории грузится одновременно, с окном прогресса; коды фильтра L1.5 вместо причины отсева — «не по теме» -->
 <!-- app v2.2 (2026-11-22): вход через Google в окне входа (сервер ag_0.7: /access/google, /access/logout); вход по ключу остаётся -->
 <!-- app v2.1 (2026-09-27): дизайн first_screen.html перенесён на логику app v1.4; API, ключ, очередь, кабинет /cabinet/* — как в v1.4 -->
 <style>
@@ -1386,19 +1387,52 @@ async function quickProject() {
     onProjectChange();
   } catch (e) { alert(T('Не удалось создать проект')); }
 }
+// app v2.3: результаты операций грузятся одновременно (раньше по очереди — большой прогон ждали около 20 с на пустом экране),
+// на это время — окно «Открываем прогон» под строкой. Открыли другой прогон, не дождавшись, — показывается последний выбранный.
+var _openSeq = 0, _openLoading = false;
+async function loadRunOps(rid, names, hdr, onDone) {   // → {операция: ответ} или null, если сервер не отвечает и со второй попытки
+  var rep = {}, ok = true;
+  await Promise.all(names.map(async function(op) {
+    for (var t = 0; t < 2; t++) {
+      try {
+        var r = await _rawFetch(API[apiMode] + '/cabinet/runs/' + encodeURIComponent(rid) + '/op/' + op, hdr);
+        if (r.status >= 500) throw new Error('HTTP ' + r.status);
+        var d = await r.json(); if (d && !d.error) rep[op] = d;   // файла этой операции больше нет (404) — пропускаем, как раньше
+        onDone(); return;
+      } catch (e) {}
+    }
+    ok = false;
+  }));
+  return ok ? rep : null;
+}
 async function openSavedRun(rid) {
   if (!getKey()) { var k = await askKey(''); if (!k) return; await loadProjects(); }   // открыли ссылку из кабинета без ключа в этом браузере
   var hdr = {headers: {'Authorization': 'Bearer ' + getKey()}};
+  var my = ++_openSeq, btn_ = document.getElementById('runBtn');
+  var stopLoad = function(msg) { _openLoading = false; btn_.disabled = false; opDone(msg); };   // app v2.3
+  _openLoading = true; btn_.disabled = true;
+  opStart(T('Открываем прогон'), T('Загружаем сохранённые результаты…'));
   var run;
   try { run = await (await _rawFetch(API[apiMode] + '/cabinet/runs/' + encodeURIComponent(rid), hdr)).json(); } catch (e) { run = {error: T('сервер не отвечает')}; }
-  if (!run || run.error) { alert(T('Не удалось открыть прогон: ') + (run && TS(run.error) || '')); return; }
+  if (my !== _openSeq) return;                          // уже открывают другой прогон
+  if (!run || run.error) { stopLoad(); alert(T('Не удалось открыть прогон: ') + (run && TS(run.error) || '')); return; }
   var ops = {}, minusMode = 'sem';
   (run.ops_detail || []).forEach(function(o) { if (o.status < 400) { ops[o.op] = true; if (o.op === 'minus') minusMode = /minus-wide/.test(o.path || '') ? 'wide' : 'sem'; } });
-  replay = {};
-  var names = Object.keys(ops);
-  for (var i = 0; i < names.length; i++) {
-    try { var d = await (await _rawFetch(API[apiMode] + '/cabinet/runs/' + encodeURIComponent(rid) + '/op/' + names[i], hdr)).json(); if (d && !d.error) replay[names[i]] = d; } catch (e) {}
-  }
+  // до v2.3 (точка отката): операции грузились по одной, без окна прогресса
+  // replay = {};
+  // var names = Object.keys(ops);
+  // for (var i = 0; i < names.length; i++) {
+  //   try { var d = await (await _rawFetch(API[apiMode] + '/cabinet/runs/' + encodeURIComponent(rid) + '/op/' + names[i], hdr)).json(); if (d && !d.error) replay[names[i]] = d; } catch (e) {}
+  // }
+  var names = Object.keys(ops), done_ = 0;
+  document.getElementById('opTitle').textContent = T('Открываем прогон') + (run.seed ? T(' «') + run.seed + T('»') : '');
+  var step_ = function() { if (my === _openSeq) opStep(T('Загружено ') + done_ + T(' из ') + names.length); };
+  step_();
+  var rep = await loadRunOps(rid, names, hdr, function() { done_++; step_(); });
+  if (my !== _openSeq) return;
+  if (!rep) { stopLoad(T('Прогон не загрузился: сервер не отвечает. Попробуйте ещё раз.')); return; }
+  stopLoad();
+  replay = rep;
   document.getElementById('seed').value = run.seed || '';
   if (run.region) { var c = document.getElementById('country'); if ([].some.call(c.options, function(o) { return o.value === run.region; })) c.value = run.region; }
   if (run.language) { var l = document.getElementById('language'); if ([].some.call(l.options, function(o) { return o.value === run.language; })) l.value = run.language; }
@@ -1942,7 +1976,7 @@ function opStep(step) { document.getElementById('opStep').textContent = step; }
 function opDone(msg) {
   clearInterval(_opTimer);
   var el = document.getElementById('opProgress');
-  if (msg) { el.className = 'op op-progress show err'; document.getElementById('opStep').textContent = msg; setTimeout(function() { el.className = 'op op-progress'; }, 6000); }
+  if (msg) { el.className = 'op op-progress show err'; document.getElementById('opStep').textContent = msg; var t0_ = _opT0; setTimeout(function() { if (_opT0 === t0_) el.className = 'op op-progress'; }, 6000); }   // v2.3: не прятать окно новой операции
   else el.className = 'op op-progress';
 }
 
@@ -2251,6 +2285,7 @@ function setVal(id, v) {
 }
 
 async function runAll() {
+  if (_openLoading) return;                              // app v2.3: прогон из истории ещё грузится (Enter в строке поиска)
   var seed = document.getElementById('seed').value.trim();
   // Санитайзер ввода: срезать маркеры списков/нумерацию, вставленные при копировании
   // («• доставка цветов», «- ...», «1. ...», «* ...»); внутренние символы не трогаем.
@@ -3736,8 +3771,10 @@ document.getElementById('selfab').addEventListener('click', function(e) {
 // ─── отсеянные: одна свёрнутая группа; причина без внутренних названий слоёв; разблокировка возвращает ключ в чистые ───
 function blkReason(it) {
   if (it.type === 'grey') return T('под вопросом');
+  if (/(^|[\s:])(axis_unproven|no_domain_anchor)/.test(String(it.reason || ''))) return T('не по теме');   // v2.3: L1.5 пишет код — в ключе нет предмета или действия сида
   var r = String(it.reason || '').replace(/^[A-Za-z0-9_.\- ]{1,24}:\s*/, '').trim();   // «l25: …» → «…»: слой фильтра — внутренняя кухня
-  if (/^[A-Za-z0-9_.\-]+$/.test(r)) r = '';                        // только код слоя без текста причины — не показываем
+  // if (/^[A-Za-z0-9_.\-]+$/.test(r)) r = '';                     // до v2.3: код с двоеточием («axis_unproven:obj») проходил на экран
+  if (/^[A-Za-z0-9_.\-]+(:[A-Za-z0-9_.,\-]*)?$/.test(r)) r = '';   // только код слоя без текста причины — не показываем
   return TR(r) || T('не прошёл фильтры');
 }
 function blkSync() {
