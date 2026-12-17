@@ -5,6 +5,8 @@
 <title>FGS — закрытая бета</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Kaushan+Script&display=swap" rel="stylesheet">
+<!-- i18n 0.1 (2026-12-17): язык интерфейса, русский и английский. Откат = убрать следующую строку: страница останется только на русском. -->
+<script src="i18n.js?v=1"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script><!-- экспорт Excel, карта контента, портрет -->
 <!-- app v2.2 (2026-11-22): вход через Google в окне входа (сервер ag_0.7: /access/google, /access/logout); вход по ключу остаётся -->
 <!-- app v2.1 (2026-09-27): дизайн first_screen.html перенесён на логику app v1.4; API, ключ, очередь, кабинет /cabinet/* — как в v1.4 -->
@@ -628,6 +630,8 @@ html[data-view="cab"] .cab{display:block}
 .slang.open .slm{display:block}
 .slm div{padding:8px 12px;border-radius:6px}
 .slm div.on{color:var(--em);font-weight:600}
+.slm div.act{cursor:pointer}
+.slm div.act:hover{background:#F5F3EE}   /* i18n 0.1 */
 .slm small{display:block;padding:8px 12px 4px;border-top:1px solid #F0EEE9;margin-top:4px;font-size:12px;color:#8A8A86}
 
 /* ═══ стили содержимого вкладок модулей из app v1.4 (минуса, интенты, страницы, портрет) ═══ */
@@ -1010,8 +1014,12 @@ html:not([data-run="on"]) .after{display:none!important}
       <span class="bal" id="bal" onclick="uiNav('balance')" style="display:none"><span class="lb">Баланс</span><b id="balV">—</b></span>
       <a class="demo" title="Демо-прогон появится позже" onclick="return false">Демо</a><!-- заглушка до демо-прогона -->
       <!-- язык сайта (2026-09-27): по умолчанию русский, остальные видны серыми до релиза -->
+      <!-- до i18n 0.1 (точка отката): активен только русский
       <div class="slang" id="slang"><button type="button" onclick="slTg(event)">RU<span class="ch">&#9662;</span></button>
-        <div class="slm"><div class="on">Русский</div><div class="off">Українська</div><div class="off">English</div><div class="off">Polski</div><div class="off">Deutsch</div>
+        <div class="slm"><div class="on">Русский</div><div class="off">Українська</div><div class="off">English</div><div class="off">Polski</div><div class="off">Deutsch</div> … -->
+      <div class="slang" id="slang"><button type="button" onclick="slTg(event)"><span id="slCur">RU</span><span class="ch">&#9662;</span></button>
+        <div class="slm"><div class="on act" data-lang="ru" data-i18n-skip onclick="window.I18N&&I18N.set('ru')">Русский</div><div class="act" data-lang="en" data-i18n-skip onclick="window.I18N&&I18N.set('en')">English</div>
+          <div class="off" data-i18n-skip>Українська</div><div class="off">Polski</div><div class="off">Deutsch</div>
           <div class="off">Español</div><div class="off">Français</div><div class="off">Italiano</div><div class="off">Português</div><div class="off">Türkçe</div>
           <small>Другие языки — после беты</small></div></div>
       <div class="user" id="userBox">
@@ -1174,6 +1182,10 @@ html:not([data-run="on"]) .after{display:none!important}
 </div>
 
 <script>
+// ═══ i18n 0.1: перевод интерфейса (i18n.js). T('…') — фразы страницы, TS — сообщения сервера, TR — причины отсева.
+// Файл не загрузился или строка подключения убрана — функции-пустышки: всё работает, язык русский. ═══
+if (typeof T !== 'function') { window.T = window.TS = window.TR = function(s) { return s; }; window.UI_LANG = 'ru'; window.UI_LOCALE = 'ru-RU'; }
+if (window.I18N) I18N.dom(document.documentElement);
 // var API = {local:'http://127.0.0.1:8000', prod:'https://semantic-agent-backend.onrender.com'};   // до 02.12.2026 (Render)
 var API = {local:'http://127.0.0.1:8000', prod:'https://api.fgstools.io'};
 var apiMode = (location.search.indexOf('local=1') !== -1) ? 'local' : 'prod';   // app: ?local=1 для отладки
@@ -1229,7 +1241,7 @@ function gInit() {
       try {
         google.accounts.id.initialize({client_id: h.google_client_id, callback: gCredential, auto_select: false});
         google.accounts.id.renderButton(document.getElementById('gBtn'),
-          {type: 'standard', theme: 'outline', size: 'large', shape: 'pill', text: 'signin_with', logo_alignment: 'left', width: 300, locale: 'ru'});
+          {type: 'standard', theme: 'outline', size: 'large', shape: 'pill', text: 'signin_with', logo_alignment: 'left', width: 300, locale: UI_LANG});   // до i18n 0.1: locale: 'ru'
         document.getElementById('gWrap').className = 'on'; _gState = 'on';
       } catch (e) { _gState = 'off'; }
     };
@@ -1238,17 +1250,17 @@ function gInit() {
   });
 }
 async function gCredential(resp) {
-  if (!resp || !resp.credential) { gMsg('Google не передал подтверждение. Попробуйте ещё раз.'); return; }
-  gMsg('Входим…');
+  if (!resp || !resp.credential) { gMsg(T('Google не передал подтверждение. Попробуйте ещё раз.')); return; }
+  gMsg(T('Входим…'));
   var r, d;
   try {
     r = await _rawFetch(API[apiMode] + '/access/google', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({credential: resp.credential})});
     d = await r.json();
-  } catch (e) { gMsg('Сервер не отвечает. Попробуйте ещё раз.'); return; }
-  if (!r.ok || !d || !d.token) { gMsg((d && d.error) || 'Не удалось войти.'); return; }
+  } catch (e) { gMsg(T('Сервер не отвечает. Попробуйте ещё раз.')); return; }
+  if (!r.ok || !d || !d.token) { gMsg((d && TS(d.error)) || T('Не удалось войти.')); return; }
   gMsg('');
   setKey(d.token); _keyDone(d.token); _accSpent = null; _accLast = 0;
-  if (d.new) _accNote = 'Аккаунт создан. На балансе ' + moneyFmt(d.balance) + '.';
+  if (d.new) _accNote = T('Аккаунт создан. На балансе ') + moneyFmt(d.balance) + '.';
   accRefresh(); loadProjects();
 }
 document.addEventListener('DOMContentLoaded', gInit);
@@ -1272,7 +1284,7 @@ window.fetch = async function(url, opt) {
   try { r = await _rawFetch(url, withKey(opt, getKey())); } finally { queuePollStop(qp); }
   if (u.indexOf('/api/') !== -1) accAfter(r);                  // v4.16: обновить полосу баланса, показать отказ по балансу
   if (r.status !== 401) return r;
-  var msg = getKey() ? 'Ключ не подошёл (возможно, его сменили в Render). Введите новый.' : '';
+  var msg = getKey() ? T('Ключ не подошёл (возможно, его сменили в Render). Введите новый.') : '';
   var k = await askKey(msg);
   if (!k) return r;                                    // отменили — отдаём исходный 401, вызов покажет ошибку как обычно
   var qp2 = queuePollStart(u), r2;
@@ -1295,7 +1307,7 @@ function queuePollStart(u) {
       var m = q && q.mine;
       if (m && m.state === 'waiting') {
         h.seenWait = true; _queueShown = true;
-        queueNote('В очереди: перед вами ' + m.position + ' ' + plural(m.position, ['запуск', 'запуска', 'запусков']) + ' · ожидание ' + Math.round(m.waited_ms / 1000) + ' с');
+        queueNote(T('В очереди: перед вами ') + m.position + ' ' + plural(m.position, [T('запуск'), T('запуска'), T('запусков')]) + T(' · ожидание ') + Math.round(m.waited_ms / 1000) + T(' с'));
       } else if (_queueShown) { queueNote(''); _queueShown = false; }
     } catch (e) {}
   };
@@ -1310,16 +1322,16 @@ async function queuePollStop(h) {
     var q = await (await _rawFetch(API[apiMode] + '/access/queue', {headers: {'Authorization': 'Bearer ' + getKey()}})).json();
     if (q && q.last && q.last.waited_ms > 0) {
       queueWaitTotal += q.last.waited_ms;
-      var s = document.getElementById('queueStat'); if (s) s.textContent = 'ожидание в очереди: ' + Math.round(queueWaitTotal / 1000) + ' с';
+      var s = document.getElementById('queueStat'); if (s) s.textContent = T('ожидание в очереди: ') + Math.round(queueWaitTotal / 1000) + T(' с');
     }
   } catch (e) {}
 }
-function plural(n, f) { n = Math.abs(n) % 100; var n1 = n % 10; if (n > 10 && n < 20) return f[2]; if (n1 > 1 && n1 < 5) return f[1]; if (n1 === 1) return f[0]; return f[2]; }
+function plural(n, f) { if (UI_LANG === 'en') return Math.abs(n) === 1 ? f[0] : f[2]; n = Math.abs(n) % 100; var n1 = n % 10; if (n > 10 && n < 20) return f[2]; if (n1 > 1 && n1 < 5) return f[1]; if (n1 === 1) return f[0]; return f[2]; }
 function queueNote(text) {
   var el = document.getElementById('queueNote');
   el.textContent = text; el.style.display = text ? '' : 'none';
   var op = document.getElementById('opProgress');
-  if (text && !op.classList.contains('show')) { opStart('Ожидание очереди', text); _queueOwnsOp = true; }
+  if (text && !op.classList.contains('show')) { opStart(T('Ожидание очереди'), text); _queueOwnsOp = true; }
   else if (text && _queueOwnsOp) opStep(text);
   else if (!text && _queueOwnsOp) { opDone(); _queueOwnsOp = false; }
 }
@@ -1338,11 +1350,11 @@ function replayFor(u) {
   var path = u.replace(/^https?:\/\/[^/]+/, '').replace(/\?.*$/, ''), op = REPLAY_OP[path];
   if (!op) return null;
   var d = replay[op];
-  if (!d) return { ok: false, status: 404, json: async function() { return {error: 'В сохранённом прогоне нет этой операции'}; }, clone: function() { return this; } };
+  if (!d) return { ok: false, status: 404, json: async function() { return {error: T('В сохранённом прогоне нет этой операции')}; }, clone: function() { return this; } };
   return { ok: true, status: 200, json: async function() { return d; }, clone: function() { return this; } };
 }
 function projectOptionsHtml(sel) {
-  var out = '<option value="">Без проекта</option>';
+  var out = T('<option value="">Без проекта</option>');
   (function walk(nodes) { nodes.forEach(function(n) { out += '<option value="' + n.id + '"' + (String(n.id) === String(sel) ? ' selected' : '') + '>' + '\u00A0\u00A0'.repeat(n.depth - 1) + esc(n.name) + '</option>'; walk(n.children); }); })(projectsTree);
   return out;
 }
@@ -1363,23 +1375,23 @@ async function onProjectChange() {
     body: JSON.stringify({last_project: currentProject ? parseInt(currentProject, 10) : -1})}); } catch (e) {}
 }
 async function quickProject() {
-  var name = window.prompt('Название проекта (вложенные папки — в кабинете):');
+  var name = window.prompt(T('Название проекта (вложенные папки — в кабинете):'));
   if (!name || !name.trim()) return;
   try {
     var r = await (await _rawFetch(API[apiMode] + '/cabinet/projects', {method: 'POST', headers: {'Authorization': 'Bearer ' + getKey(), 'Content-Type': 'application/json'},
       body: JSON.stringify({name: name.trim()})})).json();
-    if (r.error) { alert(r.error); return; }
+    if (r.error) { alert(TS(r.error)); return; }
     projectsTree = r.projects; currentProject = String(r.id);
     document.getElementById('project').innerHTML = projectOptionsHtml(currentProject);
     onProjectChange();
-  } catch (e) { alert('Не удалось создать проект'); }
+  } catch (e) { alert(T('Не удалось создать проект')); }
 }
 async function openSavedRun(rid) {
   if (!getKey()) { var k = await askKey(''); if (!k) return; await loadProjects(); }   // открыли ссылку из кабинета без ключа в этом браузере
   var hdr = {headers: {'Authorization': 'Bearer ' + getKey()}};
   var run;
-  try { run = await (await _rawFetch(API[apiMode] + '/cabinet/runs/' + encodeURIComponent(rid), hdr)).json(); } catch (e) { run = {error: 'сервер не отвечает'}; }
-  if (!run || run.error) { alert('Не удалось открыть прогон: ' + (run && run.error || '')); return; }
+  try { run = await (await _rawFetch(API[apiMode] + '/cabinet/runs/' + encodeURIComponent(rid), hdr)).json(); } catch (e) { run = {error: T('сервер не отвечает')}; }
+  if (!run || run.error) { alert(T('Не удалось открыть прогон: ') + (run && TS(run.error) || '')); return; }
   var ops = {}, minusMode = 'sem';
   (run.ops_detail || []).forEach(function(o) { if (o.status < 400) { ops[o.op] = true; if (o.op === 'minus') minusMode = /minus-wide/.test(o.path || '') ? 'wide' : 'sem'; } });
   replay = {};
@@ -1402,14 +1414,17 @@ async function openSavedRun(rid) {
     if (replay.portrait) await runPortrait();
     if (replay.minus) { var keep = selectedKws; selectedKws = new Set(['*']); await runMinus(minusMode); selectedKws = keep; }
   } finally { replay = null; replayingRun = false; }
-  var pi_ = document.getElementById('pipeInfo'); if (pi_) pi_.textContent = 'Открыт сохранённый прогон «' + (run.seed || '') + '» от ' + new Date(run.updated_at * 1000).toLocaleString('ru-RU') + '. Новые операции по нему тарифицируются как обычно.';
+  var pi_ = document.getElementById('pipeInfo'); if (pi_) pi_.textContent = T('Открыт сохранённый прогон «') + (run.seed || '') + T('» от ') + new Date(run.updated_at * 1000).toLocaleString(UI_LOCALE) + T('. Новые операции по нему тарифицируются как обычно.');
   showTab('keys');
 }
 var replayingRun = false;
 document.addEventListener('DOMContentLoaded', function() {
   loadProjects().then(function() {
     var m = location.search.match(/[?&]run=([^&]+)/);
+    var bk = window.I18N ? I18N.back() : {};             // i18n 0.1: после смены языка — та же вкладка кабинета и тот же прогон (из истории, бесплатно)
+    if (bk.tab) uiNav(bk.tab === 'payments' ? 'balance' : bk.tab);
     if (m) openSavedRun(decodeURIComponent(m[1]));
+    else if (bk.run) openSavedRun(bk.run);
   });
 });
 
@@ -1709,29 +1724,29 @@ var CAB = (function() {
 var CAB_BUILD = 'cabinet v2.1 (дизайн first_screen, API cab_0.2, 2026-09-27)';
 var ov = null, tab = 'balance', curProject = 'all', runs = [], rateVal = 0, qText = '';
 
-function when(ts) { return ts ? new Date(ts * 1000).toLocaleString('ru-RU', {day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit'}) : ''; }
+function when(ts) { return ts ? new Date(ts * 1000).toLocaleString(UI_LOCALE, {day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit'}) : ''; }
 async function call(method, path, body) {
   var opt = { method: method, headers: { 'Authorization': 'Bearer ' + getKey() } };
   if (body !== undefined) { opt.headers['Content-Type'] = 'application/json'; opt.body = JSON.stringify(body); }
   var r;
   try { r = await _rawFetch(API[apiMode] + path, opt); }
-  catch (e) { throw { status: 0, error: 'Сервер не отвечает. Если это первый запрос за долгое время — подождите минуту и повторите.' }; }
+  catch (e) { throw { status: 0, error: T('Сервер не отвечает. Если это первый запрос за долгое время — подождите минуту и повторите.') }; }
   var d = {};
   try { d = await r.json(); } catch (e) {}
-  if (!r.ok) throw { status: r.status, code: d.code, error: d.error || ('HTTP ' + r.status) };
+  if (!r.ok) throw { status: r.status, code: d.code, error: TS(d.error) || ('HTTP ' + r.status) };
   return d;
 }
 function box() { return document.getElementById('cabBox'); }
 var loadSeq = 0;
 async function load() {
   var my = ++loadSeq;
-  if (!getKey()) { var k = await askKey(''); if (!k) { box().innerHTML = '<div class="card"><div class="gate"><h2>Нужен ключ доступа</h2><p>Кабинет открывается по ключу, который вам прислали.</p><button class="pbtn" onclick="askKey(\'\').then(function(k){if(k)CAB.load()})">Ввести ключ</button></div></div>'; return; } }
+  if (!getKey()) { var k = await askKey(''); if (!k) { box().innerHTML = T('<div class="card"><div class="gate"><h2>Нужен ключ доступа</h2><p>Кабинет открывается по ключу, который вам прислали.</p><button class="pbtn" onclick="askKey(\'\').then(function(k){if(k)CAB.load()})">Ввести ключ</button></div></div>'); return; } }
   var fresh;
   try { fresh = await call('GET', '/cabinet/overview'); }
   catch (e) {
     if (my !== loadSeq) return;
-    if (e.status === 401 || e.status === 403) { var k2 = await askKey(e.status === 403 ? e.error : 'Ключ не подошёл. Введите заново.'); if (k2) return load(); return; }
-    box().innerHTML = '<div class="card"><div class="gate"><h2>Не получилось загрузить</h2><p>' + esc(e.error) + '</p><button class="pbtn" onclick="CAB.load()">Повторить</button></div></div>'; return;
+    if (e.status === 401 || e.status === 403) { var k2 = await askKey(e.status === 403 ? e.error : T('Ключ не подошёл. Введите заново.')); if (k2) return load(); return; }
+    box().innerHTML = T('<div class="card"><div class="gate"><h2>Не получилось загрузить</h2><p>') + esc(e.error) + T('</p><button class="pbtn" onclick="CAB.load()">Повторить</button></div></div>'); return;
   }
   if (my !== loadSeq) return;
   ov = fresh; applyOverview(ov);
@@ -1740,7 +1755,7 @@ async function load() {
 function money(v, dg) { return moneyFmt(v, dg); }
 function find(ns, id) { for (var i = 0; i < ns.length; i++) { if (ns[i].id === id) return ns[i]; var f = find(ns[i].children || [], id); if (f) return f; } return null; }
 function opts(sel, excludeId) {
-  var o = '<option value="">Без проекта</option>';
+  var o = T('<option value="">Без проекта</option>');
   (function w(ns) { ns.forEach(function(n) { if (n.id === excludeId) return; o += '<option value="' + n.id + '"' + (n.id === sel ? ' selected' : '') + '>' + '\u00A0\u00A0\u00A0'.repeat(n.depth - 1) + esc(n.name) + '</option>'; w(n.children || []); }); })(ov.projects || []);
   return o;
 }
@@ -1756,30 +1771,30 @@ function rBal() {
   if (ov.role === 'tester') {
     var b = ov.balance || {}, part = b.credit > 0 ? Math.max(0, Math.min(100, b.balance / b.credit * 100)) : 0;
     var pending = (ov.topup_pending || []).length;
-    h = '<div class="card narrow"><div class="balc"><div><div class="lb">На балансе</div><div class="big">' + money(b.balance) + '</div>' +
-      '<div class="bar"><i style="width:' + part.toFixed(1) + '%"></i></div><div class="sp">Списано всего<b>' + money(b.spent) + '</b></div></div>' +
-      '<div>' + (pending ? '<div class="pend">Заявка на пополнение отправлена</div>' : '<button class="pbtn" onclick="CAB.topup()">Пополнить</button>') + '</div></div></div>';
+    h = T('<div class="card narrow"><div class="balc"><div><div class="lb">На балансе</div><div class="big">') + money(b.balance) + '</div>' +
+      '<div class="bar"><i style="width:' + part.toFixed(1) + T('%"></i></div><div class="sp">Списано всего<b>') + money(b.spent) + '</b></div></div>' +
+      '<div>' + (pending ? T('<div class="pend">Заявка на пополнение отправлена</div>') : T('<button class="pbtn" onclick="CAB.topup()">Пополнить</button>')) + '</div></div></div>';
   } else {
     var t = ov.today || {};
-    h = '<div class="card narrow"><div class="balc"><div><div class="lb">' + (ov.role === 'owner' ? 'Владелец' : 'Суперпользователь') + ' · без лимитов</div>' +
-      '<div class="big">' + money(t.cost || 0, 4) + '</div><div class="sp">расход сегодня · запусков <b>' + (t.runs || 0) + '</b></div></div></div></div>';
+    h = '<div class="card narrow"><div class="balc"><div><div class="lb">' + (ov.role === 'owner' ? T('Владелец') : T('Суперпользователь')) + T(' · без лимитов</div>') +
+      '<div class="big">' + money(t.cost || 0, 4) + T('</div><div class="sp">расход сегодня · запусков <b>') + (t.runs || 0) + '</b></div></div></div></div>';
   }
   box().innerHTML = h;
 }
 // ─── история: дерево проектов | поиски ───
 function rHist() {
-  var tree = '<div class="tn' + (curProject === 'all' ? ' on' : '') + '" onclick="CAB.pick(\'all\')"><span class="cr"></span><span class="nm">Все поиски</span><span class="n">' + (ov.runs_total || '') + '</span></div>' +
-    '<div class="tn' + (curProject === 'none' ? ' on' : '') + '" onclick="CAB.pick(\'none\')"><span class="cr"></span><span class="nm">Без проекта</span></div>';
+  var tree = '<div class="tn' + (curProject === 'all' ? ' on' : '') + T('" onclick="CAB.pick(\'all\')"><span class="cr"></span><span class="nm">Все поиски</span><span class="n">') + (ov.runs_total || '') + '</span></div>' +
+    '<div class="tn' + (curProject === 'none' ? ' on' : '') + T('" onclick="CAB.pick(\'none\')"><span class="cr"></span><span class="nm">Без проекта</span></div>');
   (function w(ns) { ns.forEach(function(n) {
     var ch = n.children || [];
     tree += '<div class="tn' + (curProject === n.id ? ' on' : '') + '" style="padding-left:' + ((n.depth - 1) * 16) + 'px" onclick="CAB.pick(' + n.id + ')"><span class="cr">' + (ch.length ? '\u25BE' : '') + '</span><span class="nm">' + esc(n.name) + '</span>' +
-      '<span class="ta">' + (n.depth < 3 ? '<button title="Вложенная папка" onclick="event.stopPropagation();CAB.addP(' + n.id + ')">+</button>' : '') +
-      '<button title="Переименовать" onclick="event.stopPropagation();CAB.renP(' + n.id + ')">\u270E</button><button title="Удалить" onclick="event.stopPropagation();CAB.delP(' + n.id + ')">\u00D7</button></span>' +
+      '<span class="ta">' + (n.depth < 3 ? T('<button title="Вложенная папка" onclick="event.stopPropagation();CAB.addP(') + n.id + ')">+</button>' : '') +
+      T('<button title="Переименовать" onclick="event.stopPropagation();CAB.renP(') + n.id + T(')">\u270E</button><button title="Удалить" onclick="event.stopPropagation();CAB.delP(') + n.id + ')">\u00D7</button></span>' +
       '<span class="n">' + (n.runs || '') + '</span></div>';
     w(ch); }); })(ov.projects || []);
-  var title = curProject === 'all' ? 'Все поиски' : curProject === 'none' ? 'Без проекта' : ((find(ov.projects || [], curProject) || {}).name || '');
-  box().innerHTML = '<div class="hist"><div class="card"><div class="ch"><h2>Проекты</h2><button class="chip" onclick="CAB.addP(null)">+ Проект</button></div><div class="tree">' + tree + '</div></div>' +
-    '<div class="card"><div class="ch"><h2>' + esc(title) + '</h2><input class="in" id="cabQ" placeholder="Поиск по сиду" value="' + esc(qText) + '" style="width:240px" onkeydown="if(event.key===\'Enter\'){CAB.setQ(this.value)}"></div><div id="runsBox"><div class="empty">Загрузка…</div></div></div></div>';
+  var title = curProject === 'all' ? T('Все поиски') : curProject === 'none' ? T('Без проекта') : ((find(ov.projects || [], curProject) || {}).name || '');
+  box().innerHTML = T('<div class="hist"><div class="card"><div class="ch"><h2>Проекты</h2><button class="chip" onclick="CAB.addP(null)">+ Проект</button></div><div class="tree">') + tree + '</div></div>' +
+    '<div class="card"><div class="ch"><h2>' + esc(title) + T('</h2><input class="in" id="cabQ" placeholder="Поиск по сиду" value="') + esc(qText) + T('" style="width:240px" onkeydown="if(event.key===\'Enter\'){CAB.setQ(this.value)}"></div><div id="runsBox"><div class="empty">Загрузка…</div></div></div></div>');
   loadRuns();
 }
 async function loadRuns() {
@@ -1787,64 +1802,65 @@ async function loadRuns() {
   var pid = curProject === 'all' ? '' : String(curProject);
   try { runs = (await call('GET', '/cabinet/runs?limit=300&project_id=' + encodeURIComponent(pid) + '&q=' + encodeURIComponent(qText))).rows || []; }
   catch (e) { el.innerHTML = '<div class="empty">' + esc(e.error) + '</div>'; return; }
-  if (!runs.length) { el.innerHTML = '<div class="empty">' + (qText ? 'Ничего не найдено.' : 'Здесь пока пусто.') + '</div>'; return; }
+  if (!runs.length) { el.innerHTML = '<div class="empty">' + (qText ? T('Ничего не найдено.') : T('Здесь пока пусто.')) + '</div>'; return; }
   el.innerHTML = runs.map(function(r) {
     var pj = r.project_id ? find(ov.projects || [], r.project_id) : null;
     var cost = ov.role === 'tester' ? r.charged : r.cost;             // тестеру — списанное по сиду (все операции), владельцу — реальная цена
     var names = r.ops_names || r.ops || [];
-    return '<div class="run"><div><div class="sd">' + esc(r.seed || '(без сида)') + '</div>' +
-      '<div class="mt">' + esc(when(r.updated_at)) + (r.region ? ' · ' + esc(String(r.region).toUpperCase() === 'UA' ? 'Украина' : r.region) : '') + (r.mode === 'relevant' ? ' · релевантный' : '') +
-      (pj ? ' · <span class="pj">' + esc(pj.name) + '</span>' : ' · без проекта') + '</div>' +
-      '<div class="ops">' + names.map(function(o) { return '<span>' + esc(o) + '</span>'; }).join('') + '</div>' +
+    return '<div class="run"><div><div class="sd">' + esc(r.seed || T('(без сида)')) + '</div>' +
+      '<div class="mt">' + esc(when(r.updated_at)) + (r.region ? ' · ' + esc(String(r.region).toUpperCase() === 'UA' ? T('Украина') : r.region) : '') + (r.mode === 'relevant' ? T(' · релевантный') : '') +
+      (pj ? ' · <span class="pj">' + esc(pj.name) + '</span>' : T(' · без проекта')) + '</div>' +
+      '<div class="ops">' + names.map(function(o) { return '<span>' + esc(TS(o)) + '</span>'; }).join('') + '</div>' +
       (r.feedback ? '<div class="fb"><span class="st">' + '\u2605'.repeat(r.feedback.rating || 0) + '</span>' + esc(r.feedback.text || '') + '</div>' : '') + '</div>' +
-      '<div class="cost rc" title="Все операции по сиду: поиск и запущенные модули"><b>' + money(cost || 0) + '</b><small>всего по сиду</small></div>' +
-      '<div class="ac"><button class="pbtn sm" onclick="CAB.open(\'' + esc(r.id) + '\')">Открыть</button><button class="chip" onclick="CAB.move(\'' + esc(r.id) + '\')">В папку</button>' +
-      '<button class="chip" onclick="CAB.fb(\'' + esc(r.id) + '\')">' + (r.feedback ? 'Изменить отзыв' : 'Отзыв') + '</button><button class="chip dng" onclick="CAB.delR(\'' + esc(r.id) + '\')">Удалить</button></div></div>';
+      T('<div class="cost rc" title="Все операции по сиду: поиск и запущенные модули"><b>') + money(cost || 0) + T('</b><small>всего по сиду</small></div>') +
+      '<div class="ac"><button class="pbtn sm" onclick="CAB.open(\'' + esc(r.id) + T('\')">Открыть</button><button class="chip" onclick="CAB.move(\'') + esc(r.id) + T('\')">В папку</button>') +
+      '<button class="chip" onclick="CAB.fb(\'' + esc(r.id) + '\')">' + (r.feedback ? T('Изменить отзыв') : T('Отзыв')) + '</button><button class="chip dng" onclick="CAB.delR(\'' + esc(r.id) + T('\')">Удалить</button></div></div>');
   }).join('');
 }
 // ─── профиль ───
 function rProf() {
-  var role = ov.role === 'tester' ? 'тестер' : ov.role === 'super' ? 'суперпользователь' : 'владелец';
-  box().innerHTML = '<div class="card narrow"><div class="cb2"><div class="kv"><label>Имя</label><div class="v">' + esc(ov.name) + '</div><label>Почта</label><div class="v">' + esc(ov.email || '—') + '</div><label>Доступ</label><div class="v">' + role + '</div></div>' +
-    (ov.role === 'owner' ? '' : '<div class="rowb"><button class="chip" onclick="CAB.editProf()">Изменить</button><button class="chip" onclick="CAB.reissue()">Новый ключ</button></div>' +
-    '<p class="hint" style="margin-top:12px">«Новый ключ» — если ключ утёк или потерян: старый перестанет работать сразу, новый нужно ввести в окне «Ключ» на всех своих устройствах.</p>') + '</div></div>';
+  var role = ov.role === 'tester' ? T('тестер') : ov.role === 'super' ? T('суперпользователь') : T('владелец');
+  box().innerHTML = T('<div class="card narrow"><div class="cb2"><div class="kv"><label>Имя</label><div class="v">') + esc(ov.name) + T('</div><label>Почта</label><div class="v">') + esc(ov.email || '—') + T('</div><label>Доступ</label><div class="v">') + role + '</div></div>' +
+    (ov.role === 'owner' ? '' : T('<div class="rowb"><button class="chip" onclick="CAB.editProf()">Изменить</button><button class="chip" onclick="CAB.reissue()">Новый ключ</button></div>') +
+    T('<p class="hint" style="margin-top:12px">«Новый ключ» — если ключ утёк или потерян: старый перестанет работать сразу, новый нужно ввести в окне «Ключ» на всех своих устройствах.</p>')) + '</div></div>';
 }
 // ─── настройки: валюта (меняет все суммы на странице), язык (бета — только русский), проект по умолчанию, тема ───
-function seg(items, val, fn) { return '<div class="seg2">' + items.map(function(it) { return '<button class="' + (it[0] === val ? 'on' : '') + '"' + (it[2] === 0 ? ' disabled title="появится к релизу"' : '') + ' onclick="' + fn + '(\'' + it[0] + '\')">' + esc(it[1]) + '</button>'; }).join('') + '</div>'; }
+function seg(items, val, fn) { return '<div class="seg2">' + items.map(function(it) { return '<button class="' + (it[0] === val ? 'on' : '') + '"' + (it[2] === 0 ? T(' disabled title="появится к релизу"') : '') + ' onclick="' + fn + '(\'' + it[0] + '\')">' + esc(it[1]) + '</button>'; }).join('') + '</div>'; }
 function rSet() {
   var s = ov.settings || {}, cur = s.currency || 'USD';
   var curs = (ov.currencies || ['USD']).map(function(c) { return [c, c]; });
-  var langs = (ov.languages || [{code: 'ru', name: 'Русский', active: true}]).map(function(l) { return [l.code, l.name, l.active ? 1 : 0]; });
+  // var langs = (ov.languages || [{code: 'ru', name: 'Русский', active: true}]).map(function(l) { return [l.code, l.name, l.active ? 1 : 0]; });   // до i18n 0.1
+  var langs = (ov.languages || [{code: 'ru', name: 'Русский', active: true}]).map(function(l) { return [l.code, l.name, l.active || (window.I18N && I18N.langs[l.code]) ? 1 : 0]; });
   var rt = ov.rates && ov.rates.rates ? ov.rates.rates[cur] : null;
   box().innerHTML = '<div class="card"><div class="cb2"><div class="kv">' +
-    '<label>Валюта</label><div>' + seg(curs, cur, 'CAB.setCurrency') + '<div class="hint" style="margin-top:8px">' +
-      (cur === 'USD' || !rt ? 'Все суммы в сервисе показываются в выбранной валюте.' : 'Курс 1 $ = ' + Number(rt).toFixed(2) + ' ' + (CUR_SYM[cur] || cur) + (ov.rates.date ? ' на ' + esc(ov.rates.date) : '') + '. Баланс ведётся в долларах, пересчёт — только для показа.') + '</div></div>' +
-    '<label>Язык интерфейса</label><div>' + seg(langs, s.language || 'ru', 'CAB.setLang') + '<div class="hint" style="margin-top:8px">Закрытая бета — пока только русский, остальные появятся к релизу.</div></div>' +
-    '<label>Проект по умолчанию</label><div><select class="in" style="width:320px" onchange="CAB.setDef(this.value)">' + opts(s.last_project) + '</select><div class="hint" style="margin-top:8px">Подставляется в поиск перед запуском.</div></div>' +
-    '<label>Цветовая схема</label><div>' + seg([['light', 'Светлая', 1], ['dark', 'Тёмная', 0]], 'light', 'CAB.setTheme') + '</div>' +
+    T('<label>Валюта</label><div>') + seg(curs, cur, 'CAB.setCurrency') + '<div class="hint" style="margin-top:8px">' +
+      (cur === 'USD' || !rt ? T('Все суммы в сервисе показываются в выбранной валюте.') : T('Курс 1 $ = ') + Number(rt).toFixed(2) + ' ' + (CUR_SYM[cur] || cur) + (ov.rates.date ? T(' на ') + esc(ov.rates.date) : '') + T('. Баланс ведётся в долларах, пересчёт — только для показа.')) + '</div></div>' +
+    T('<label>Язык интерфейса</label><div>') + seg(langs, UI_LANG, 'CAB.setLang') + T('<div class="hint" style="margin-top:8px">Остальные языки появятся к релизу.</div></div>') +
+    T('<label>Проект по умолчанию</label><div><select class="in" style="width:320px" onchange="CAB.setDef(this.value)">') + opts(s.last_project) + T('</select><div class="hint" style="margin-top:8px">Подставляется в поиск перед запуском.</div></div>') +
+    T('<label>Цветовая схема</label><div>') + seg([['light', T('Светлая'), 1], ['dark', T('Тёмная'), 0]], 'light', 'CAB.setTheme') + '</div>' +
     '</div></div></div>';
 }
 // ─── рефералы ───
 function rRef() {
   var r = ov.referral || {bonus: {}};
   box().innerHTML = '<div class="card narrow"><div class="cb2">' +
-    '<p style="margin:0 0 20px;font-size:14.5px;color:#374151">Приглашённый получает <b>' + money(r.bonus.invited) + '</b> на баланс, вы — <b>' + money(r.bonus.referrer) + '</b> после его первого пополнения.</p>' +
-    '<div class="kv"><label>Ваш код</label><div class="v" style="display:flex;align-items:center"><span class="code">' + esc(r.code) + '</span><button class="chip" onclick="CAB.copy(\'' + esc(r.code) + '\',this)">Скопировать</button></div>' +
-    '<label>Приглашено</label><div class="v">' + (r.invited || 0) + '</div><label>Начислено</label><div class="v">' + money(r.paid) + '</div></div>' +
-    (r.active ? '' : '<div class="note">Закрытая бета: регистрация по коду откроется вместе с публичным запуском. Код уже ваш и не изменится.</div>') + '</div></div>';
+    T('<p style="margin:0 0 20px;font-size:14.5px;color:#374151">Приглашённый получает <b>') + money(r.bonus.invited) + T('</b> на баланс, вы — <b>') + money(r.bonus.referrer) + T('</b> после его первого пополнения.</p>') +
+    T('<div class="kv"><label>Ваш код</label><div class="v" style="display:flex;align-items:center"><span class="code">') + esc(r.code) + '</span><button class="chip" onclick="CAB.copy(\'' + esc(r.code) + T('\',this)">Скопировать</button></div>') +
+    T('<label>Приглашено</label><div class="v">') + (r.invited || 0) + T('</div><label>Начислено</label><div class="v">') + money(r.paid) + '</div></div>' +
+    (r.active ? '' : T('<div class="note">Закрытая бета: регистрация по коду откроется вместе с публичным запуском. Код уже ваш и не изменится.</div>')) + '</div></div>';
 }
 // ─── окно ───
 function modal(o) {
   var h = '<h3>' + esc(o.title) + '</h3>' + (o.text ? '<p>' + esc(o.text) + '</p>' : '') + (o.html || '');
   (o.fields || []).forEach(function(f) { h += '<label>' + esc(f.label) + '</label>' + (f.type === 'textarea' ? '<textarea id="mf_' + f.id + '">' + esc(f.value || '') + '</textarea>' : f.type === 'select' ? '<select id="mf_' + f.id + '">' + f.options + '</select>' : '<input id="mf_' + f.id + '" type="' + (f.type || 'text') + '" value="' + esc(f.value == null ? '' : String(f.value)) + '">'); });
-  h += '<div id="mErr"></div><div class="ft">' + (o.noCancel ? '' : '<button class="chip" onclick="CAB.close()">Отмена</button>') + '<button class="pbtn sm' + (o.danger ? ' dng' : '') + '" id="mOk">' + esc(o.ok || 'Сохранить') + '</button></div>';
+  h += '<div id="mErr"></div><div class="ft">' + (o.noCancel ? '' : T('<button class="chip" onclick="CAB.close()">Отмена</button>')) + '<button class="pbtn sm' + (o.danger ? ' dng' : '') + '" id="mOk">' + esc(o.ok || T('Сохранить')) + '</button></div>';
   var m = document.getElementById('cmodal'); m.innerHTML = h; document.getElementById('cmbg').classList.add('on');
   var first = m.querySelector('input,textarea,select'); (first || document.getElementById('mOk')).focus();
   document.getElementById('mOk').onclick = async function() {
     var v = {}; (o.fields || []).forEach(function(f) { v[f.id] = document.getElementById('mf_' + f.id).value.trim(); });
     this.disabled = true;
     try { var keep = await o.run(v); if (!keep) close(); }
-    catch (e) { document.getElementById('mErr').innerHTML = '<div class="msg err" style="margin:12px 0 0;background:var(--red-l);color:var(--red);padding:10px 12px;border-radius:8px;font-size:13px">' + esc(e.error || e.message || 'Ошибка') + '</div>'; this.disabled = false; }
+    catch (e) { document.getElementById('mErr').innerHTML = '<div class="msg err" style="margin:12px 0 0;background:var(--red-l);color:var(--red);padding:10px 12px;border-radius:8px;font-size:13px">' + esc(e.error || e.message || T('Ошибка')) + '</div>'; this.disabled = false; }
   };
 }
 function close() { document.getElementById('cmbg').classList.remove('on'); }
@@ -1856,38 +1872,39 @@ return {
   load: load, go: go, close: close, render: render,
   pick: function(id) { curProject = id; render(); },
   setQ: function(v) { qText = (v || '').trim(); loadRuns(); },
-  topup: function() { modal({ title: 'Пополнить баланс', text: 'Оплата ещё не подключена: заявка уходит владельцу, он пополняет вручную.',
-    fields: [{id: 'amount', label: 'Сумма, $', type: 'number', value: 20}, {id: 'note', label: 'Комментарий (необязательно)'}], ok: 'Отправить заявку',
+  topup: function() { modal({ title: T('Пополнить баланс'), text: T('Оплата ещё не подключена: заявка уходит владельцу, он пополняет вручную.'),
+    fields: [{id: 'amount', label: T('Сумма, $'), type: 'number', value: 20}, {id: 'note', label: T('Комментарий (необязательно)')}], ok: T('Отправить заявку'),
     run: async function(v) { await call('POST', '/cabinet/topup-request', {amount: parseFloat(v.amount) || 20, note: v.note}); await load(); } }); },
-  addP: function(pid) { var par = pid ? find(ov.projects, pid) : null; modal({ title: par ? 'Папка внутри «' + par.name + '»' : 'Новый проект', text: 'Проект → папка → подпапка, до трёх уровней.', fields: [{id: 'name', label: 'Название'}], ok: 'Создать',
-    run: async function(v) { if (!v.name) throw {error: 'Введите название'}; var r = await call('POST', '/cabinet/projects', {name: v.name, parent_id: pid}); ov.projects = r.projects; curProject = r.id; render(); loadProjects(); } }); },
-  renP: function(id) { var n = find(ov.projects, id); modal({ title: 'Переименовать', fields: [{id: 'name', label: 'Название', value: n.name}],
-    run: async function(v) { if (!v.name) throw {error: 'Введите название'}; ov.projects = (await call('POST', '/cabinet/projects/' + id + '/update', {name: v.name})).projects; render(); loadProjects(); } }); },
-  delP: function(id) { var n = find(ov.projects, id); modal({ title: 'Удалить «' + n.name + '»?', text: 'Вложенные папки удалятся вместе с ней. Поиски не пропадут — переедут на уровень выше.', ok: 'Удалить', danger: true,
+  addP: function(pid) { var par = pid ? find(ov.projects, pid) : null; modal({ title: par ? T('Папка внутри «') + par.name + T('»') : T('Новый проект'), text: T('Проект → папка → подпапка, до трёх уровней.'), fields: [{id: 'name', label: T('Название')}], ok: T('Создать'),
+    run: async function(v) { if (!v.name) throw {error: T('Введите название')}; var r = await call('POST', '/cabinet/projects', {name: v.name, parent_id: pid}); ov.projects = r.projects; curProject = r.id; render(); loadProjects(); } }); },
+  renP: function(id) { var n = find(ov.projects, id); modal({ title: T('Переименовать'), fields: [{id: 'name', label: T('Название'), value: n.name}],
+    run: async function(v) { if (!v.name) throw {error: T('Введите название')}; ov.projects = (await call('POST', '/cabinet/projects/' + id + '/update', {name: v.name})).projects; render(); loadProjects(); } }); },
+  delP: function(id) { var n = find(ov.projects, id); modal({ title: T('Удалить «') + n.name + T('»?'), text: T('Вложенные папки удалятся вместе с ней. Поиски не пропадут — переедут на уровень выше.'), ok: T('Удалить'), danger: true,
     run: async function() { ov.projects = (await call('POST', '/cabinet/projects/' + id + '/delete')).projects; if (curProject === id) curProject = 'all'; render(); loadProjects(); } }); },
-  move: function(rid) { var r = runs.filter(function(x) { return x.id === rid; })[0]; modal({ title: 'Переместить «' + (r.seed || '') + '»', fields: [{id: 'p', label: 'Папка', type: 'select', options: opts(r.project_id)}], ok: 'Переместить',
+  move: function(rid) { var r = runs.filter(function(x) { return x.id === rid; })[0]; modal({ title: T('Переместить «') + (r.seed || '') + T('»'), fields: [{id: 'p', label: T('Папка'), type: 'select', options: opts(r.project_id)}], ok: T('Переместить'),
     run: async function(v) { await call('POST', '/cabinet/runs/' + encodeURIComponent(rid) + '/move', {project_id: v.p ? parseInt(v.p, 10) : null}); await load(); } }); },
   fb: function(rid) { var r = runs.filter(function(x) { return x.id === rid; })[0]; rateVal = r.feedback ? (r.feedback.rating || 0) : 0;
-    modal({ title: 'Отзыв о поиске «' + (r.seed || '') + '»', text: 'Что было хорошо, что не так: мусор в ключах, неверные кластеры, странные интенты. Это читает владелец.',
+    modal({ title: T('Отзыв о поиске «') + (r.seed || '') + T('»'), text: T('Что было хорошо, что не так: мусор в ключах, неверные кластеры, странные интенты. Это читает владелец.'),
       html: '<div class="stars" id="stars">' + [1, 2, 3, 4, 5].map(function(i) { return '<span data-i="' + i + '" class="' + (i <= rateVal ? 'on' : '') + '" onclick="CAB.star(' + i + ')">\u2605</span>'; }).join('') + '</div>',
-      fields: [{id: 'text', label: 'Текст', type: 'textarea', value: r.feedback ? r.feedback.text : ''}], ok: 'Отправить',
+      fields: [{id: 'text', label: T('Текст'), type: 'textarea', value: r.feedback ? r.feedback.text : ''}], ok: T('Отправить'),
       run: async function(v) { await call('POST', '/cabinet/feedback', {run_id: rid, rating: rateVal || null, text: v.text}); await loadRuns(); } }); },
   star: function(i) { rateVal = i; document.querySelectorAll('#stars span').forEach(function(s) { s.className = parseInt(s.dataset.i, 10) <= i ? 'on' : ''; }); },
-  delR: function(rid) { var r = runs.filter(function(x) { return x.id === rid; })[0]; modal({ title: 'Удалить из истории «' + (r.seed || '') + '»?', text: 'Результат станет недоступен. Деньги за него не возвращаются.', ok: 'Удалить', danger: true,
+  delR: function(rid) { var r = runs.filter(function(x) { return x.id === rid; })[0]; modal({ title: T('Удалить из истории «') + (r.seed || '') + T('»?'), text: T('Результат станет недоступен. Деньги за него не возвращаются.'), ok: T('Удалить'), danger: true,
     run: async function() { await call('POST', '/cabinet/runs/' + encodeURIComponent(rid) + '/delete'); await load(); } }); },
   open: function(rid) { showView('search'); setNavActive('search'); openSavedRun(rid); },
-  editProf: function() { modal({ title: 'Профиль', fields: [{id: 'name', label: 'Имя', value: ov.name}, {id: 'email', label: 'Почта', type: 'email', value: ov.email || ''}],
+  editProf: function() { modal({ title: T('Профиль'), fields: [{id: 'name', label: T('Имя'), value: ov.name}, {id: 'email', label: T('Почта'), type: 'email', value: ov.email || ''}],
     run: async function(v) { await call('POST', '/cabinet/profile', v); await load(); accRefresh(); } }); },
-  reissue: function() { modal({ title: 'Выпустить новый ключ?', text: 'Старый перестанет работать сразу — в том числе в этом браузере, пока вы не введёте новый.', ok: 'Выпустить',
+  reissue: function() { modal({ title: T('Выпустить новый ключ?'), text: T('Старый перестанет работать сразу — в том числе в этом браузере, пока вы не введёте новый.'), ok: T('Выпустить'),
     run: async function() { var r = await call('POST', '/cabinet/reissue'); setKey(r.token);
-      modal({ title: 'Новый ключ', noCancel: true, ok: 'Я сохранил', html: '<span class="key" id="nk">' + esc(r.token) + '</span><button class="chip" onclick="CAB.copy(document.getElementById(\'nk\').textContent,this)">Скопировать</button><p style="margin-top:12px">Здесь он уже подставлен. На других устройствах введите его в окне «Ключ».</p>', run: async function() { await load(); } });
+      modal({ title: T('Новый ключ'), noCancel: true, ok: T('Я сохранил'), html: '<span class="key" id="nk">' + esc(r.token) + T('</span><button class="chip" onclick="CAB.copy(document.getElementById(\'nk\').textContent,this)">Скопировать</button><p style="margin-top:12px">Здесь он уже подставлен. На других устройствах введите его в окне «Ключ».</p>'), run: async function() { await load(); } });
       return true; } }); },
   setCurrency: async function(c) { try { ov.settings = (await call('POST', '/cabinet/settings', {currency: c})).settings; applyOverview(ov); render(); } catch (e) { alert(e.error); } },
-  setLang: async function(l) { try { ov.settings = (await call('POST', '/cabinet/settings', {language: l})).settings; render(); } catch (e) { alert(e.error); } },
+  // setLang: async function(l) { try { ov.settings = (await call('POST', '/cabinet/settings', {language: l})).settings; render(); } catch (e) { alert(e.error); } },   // до i18n 0.1
+  setLang: function(l) { if (window.I18N) I18N.set(l); },            // i18n 0.1: язык хранится в браузере, страница перезагружается
   setTheme: function() {},                                        // тёмная тема — позже (кнопка неактивна)
   setDef: async function(v) { try { ov.settings = (await call('POST', '/cabinet/settings', {last_project: v ? parseInt(v, 10) : -1})).settings; loadProjects(); } catch (e) { alert(e.error); } },
-  copy: function(t, btn) { var done = function() { if (btn) { var o = btn.textContent; btn.textContent = 'Скопировано'; setTimeout(function() { btn.textContent = o; }, 1400); } };
-    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done, function() { window.prompt('Скопируйте вручную:', t); }); else window.prompt('Скопируйте вручную:', t); },
+  copy: function(t, btn) { var done = function() { if (btn) { var o = btn.textContent; btn.textContent = T('Скопировано'); setTimeout(function() { btn.textContent = o; }, 1400); } };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done, function() { window.prompt(T('Скопируйте вручную:'), t); }); else window.prompt(T('Скопируйте вручную:'), t); },
   closeModal: function() { close(); }
 };
 })();
@@ -1935,7 +1952,7 @@ var _opChain = false;               // интенты идут внутри це
 var _accTimer = null, _accSpent = null, _accLast = 0, _accNote = '';
 function accAfter(r) {
   if (r.status === 402 || r.status === 429) {
-    r.clone().json().then(function(d) { _accNote = d.error || ''; accRefresh(); }, function() {});
+    r.clone().json().then(function(d) { _accNote = TS(d.error) || ''; accRefresh(); }, function() {});
     return;
   }
   clearTimeout(_accTimer); _accTimer = setTimeout(accRefresh, 400);
@@ -1981,7 +1998,7 @@ async function accRefresh() {                                   // app v2.1: с�
   try { me = await (await _rawFetch(API[apiMode] + '/access/me', {headers: {'Authorization': 'Bearer ' + getKey()}})).json(); }
   catch (e) { return; }
   if (!me || me.gate === false || me.error) { noUser(); return; }
-  login.style.display = 'none'; ub.style.display = ''; document.getElementById('userName').textContent = me.name || 'Профиль';
+  login.style.display = 'none'; ub.style.display = ''; document.getElementById('userName').textContent = me.name || T('Профиль');
   var $ = function(v, d) { return moneyFmt(v, d); };
   var h = '', cls = 'spend2 acc-strip show';
   if (me.role === 'tester') {
@@ -1990,17 +2007,17 @@ async function accRefresh() {                                   // app v2.1: с�
     var part = me.credit > 0 ? Math.min(100, Math.max(0, me.spent / me.credit * 100)) : 100;
     var minRun = (me.min_balance || {})['/api/light-search'] || 0;
     if (me.balance <= 0) cls += ' out'; else if (me.balance < Math.max(minRun, 1)) cls += ' low';
-    h = '<span>' + esc(me.name) + ' · Баланс</span><b>' + $(me.balance) + '</b>' +
+    h = '<span>' + esc(me.name) + T(' · Баланс</span><b>') + $(me.balance) + '</b>' +
         '<span class="acc-bar"><i style="width:' + (100 - part).toFixed(1) + '%"></i></span>' +
-        '<span>списано</span><b>' + $(me.spent) + '</b><span>из</span><b>' + $(me.credit) + '</b>' +
-        (_accLast ? '<span>· последняя операция</span><b>' + $(_accLast, 4) + '</b>' : '') +
-        (me.balance <= 0 ? '<span class="note">Баланс исчерпан — пополнить может владелец.</span>'
-          : me.balance < minRun ? '<span class="note">Для нового запуска нужно не менее ' + $(minRun) + '.</span>' : '');
+        T('<span>списано</span><b>') + $(me.spent) + T('</b><span>из</span><b>') + $(me.credit) + '</b>' +
+        (_accLast ? T('<span>· последняя операция</span><b>') + $(_accLast, 4) + '</b>' : '') +
+        (me.balance <= 0 ? T('<span class="note">Баланс исчерпан — пополнить может владелец.</span>')
+          : me.balance < minRun ? T('<span class="note">Для нового запуска нужно не менее ') + $(minRun) + '.</span>' : '');
     bv.textContent = $(me.balance); bal.style.display = '';
   } else {
-    var who = me.role === 'owner' ? 'Владелец' : esc(me.name) + ' (супер)';
-    h = '<span>' + who + ' · без ограничений</span>' +
-        (me.today ? '<span>· расход сегодня</span><b>' + $(me.today.cost, 4) + '</b><span>· запусков</span><b>' + me.today.runs + '</b>' : '');
+    var who = me.role === 'owner' ? T('Владелец') : esc(me.name) + T(' (супер)');
+    h = '<span>' + who + T(' · без ограничений</span>') +
+        (me.today ? T('<span>· расход сегодня</span><b>') + $(me.today.cost, 4) + T('</b><span>· запусков</span><b>') + me.today.runs + '</b>' : '');
     bal.style.display = 'none';
   }
   if (_accNote) { h += '<span class="note" style="margin-left:auto;">' + esc(_accNote) + '</span>'; _accNote = ''; }
@@ -2071,12 +2088,12 @@ var geoCost = null;                 // v4.5: стоимость конвейер
 var pipelineTotal = 0;
 var opCost = {minus: 0, intents: 0, cmap: 0, portrait: 0};
 var opRuns = {minus: 0, intents: 0, cmap: 0, portrait: 0};
-var OP_NAMES = {minus: 'минуса', intents: 'интенты', cmap: 'страницы', portrait: 'портрет'};
+var OP_NAMES = {minus: T('минуса'), intents: T('интенты'), cmap: T('страницы'), portrait: T('портрет')};
 function updTotal() {
-  var total = pipelineTotal, parts = ['конвейер ' + fmtCost(pipelineTotal)];
+  var total = pipelineTotal, parts = [T('конвейер ') + fmtCost(pipelineTotal)];
   Object.keys(opCost).forEach(function(k) {
     total += opCost[k];
-    if (opRuns[k]) parts.push(OP_NAMES[k] + ' ' + fmtCost(opCost[k]) + (opRuns[k] > 1 ? ' (запусков: ' + opRuns[k] + ')' : ''));
+    if (opRuns[k]) parts.push(OP_NAMES[k] + ' ' + fmtCost(opCost[k]) + (opRuns[k] > 1 ? T(' (запусков: ') + opRuns[k] + ')' : ''));
   });
   var el = document.getElementById('stTotalCost');
   // el.textContent = total ? ('$' + total.toFixed(4)) : '\u2014';   // до v2.1: только доллары
@@ -2102,7 +2119,7 @@ function showGeoCost(gs) {
   var parts = [];
   if (stg['class'])  parts.push('class ' + fmtCost(stageCost(stg['class'])));
   if (stg.area)      parts.push('area ' + fmtCost(stageCost(stg.area)));
-  if (stg.search)    parts.push('поиск ' + (stg.search.asked || 0) + 'q ' + fmtCost(stageCost(stg.search)));
+  if (stg.search)    parts.push(T('поиск ') + (stg.search.asked || 0) + 'q ' + fmtCost(stageCost(stg.search)));
   document.getElementById('lblCostGeo').textContent = 'Geo $' + (parts.length ? ' (' + parts.join(' + ') + (gs && gs.wall != null ? ', ' + gs.wall + 's' : '') + ')' : '');
 }
 var lastClusterData = null;         // ответ кластеризации текущего прогона (для JSON-экспорта)
@@ -2217,11 +2234,11 @@ function askSeedFix(t) {
   return new Promise(function(resolve) {
     var el = document.getElementById('seedWarn');
     var pairs = t.fixes.map(function(f) {
-      return '\u00ab' + esc(f.from) + '\u00bb \u2192 \u00ab' + esc(f.to) + '\u00bb (' + f.found + ' ключей)';
+      return T('\u00ab') + esc(f.from) + T('\u00bb \u2192 \u00ab') + esc(f.to) + T('\u00bb (') + f.found + T(' ключей)');
     }).join(', ');
-    el.innerHTML = '\u26a0\ufe0f Похоже, в сиде опечатка: ' + pairs +
-      ' <button id="swYes">Продолжить с \u00ab' + esc(t.corrected) + '\u00bb</button>' +
-      ' <button id="swNo">Оставить как есть</button>';
+    el.innerHTML = T('\u26a0\ufe0f Похоже, в сиде опечатка: ') + pairs +
+      T(' <button id="swYes">Продолжить с \u00ab') + esc(t.corrected) + T('\u00bb</button>') +
+      T(' <button id="swNo">Оставить как есть</button>');
     el.style.display = 'block';
     document.getElementById('swYes').onclick = function() { el.style.display = 'none'; resolve(true); };
     document.getElementById('swNo').onclick = function() { el.style.display = 'none'; resolve(false); };
@@ -2239,11 +2256,11 @@ async function runAll() {
   // («• доставка цветов», «- ...», «1. ...», «* ...»); внутренние символы не трогаем.
   seed = seed.replace(/^[^0-9a-zA-Z\u0400-\u04FF]+/, '').replace(/^\d+[.)]\s+/, '').trim();
   document.getElementById('seed').value = seed;
-  if (!seed) { alert('Введите сид!'); return; }
+  if (!seed) { alert(T('Введите сид!')); return; }
 
   var btn = document.getElementById('runBtn');
   btn.disabled = true;
-  btn.textContent = 'Поиск…';   // v1.4: 'Загрузка...'
+  btn.textContent = T('Поиск…');   // v1.4: 'Загрузка...'
   if (!replayingRun) { RUN_ID = newRunId(); queueWaitTotal = 0; var qs_ = document.getElementById('queueStat'); if (qs_) qs_.textContent = ''; }   // app
 
   document.getElementById('pipeline').style.display = 'block';
@@ -2332,8 +2349,8 @@ async function runAll() {
   } catch (e) {
     st(0, 'error'); st(1, 'error'); st(2, 'error');
     document.getElementById('runBtn').disabled = false;
-    document.getElementById('runBtn').textContent = 'Поиск';   // v1.4: '▶ Запустить'
-    pi('\u041e\u0448\u0438\u0431\u043a\u0430 \u043f\u0430\u0440\u0441\u0438\u043d\u0433\u0430: ' + e.message);
+    document.getElementById('runBtn').textContent = T('Поиск');   // v1.4: '▶ Запустить'
+    pi(T('\u041e\u0448\u0438\u0431\u043a\u0430 \u043f\u0430\u0440\u0441\u0438\u043d\u0433\u0430: ') + e.message);
     return;
   }
 
@@ -2457,7 +2474,7 @@ async function runAll() {
   //   }).sort(function(a, b) { return b.weight - a.weight; });
 
   document.getElementById('stRaw').textContent = allKws.length;
-  pi('Парсинг: ' + allKws.length + ' уник. ключей. Запускаем фильтры...');
+  pi(T('Парсинг: ') + allKws.length + T(' уник. ключей. Запускаем фильтры...'));
 
   // Спеллчек сида по сырью: Google уже исправил опечатку в выдаче,
   // фильтры с сидом-опечаткой убьют весь пул (ось объекта L1.5).
@@ -2471,11 +2488,11 @@ async function runAll() {
     seed = _typo.corrected;
     document.getElementById('seed').value = seed;
     var _selWarn = document.getElementById('seedWarn');
-    _selWarn.innerHTML = '\u2705 Сид исправлен автоматически: ' + _typo.fixes.map(function(f) {
-      return '\u00ab' + esc(f.from) + '\u00bb \u2192 \u00ab' + esc(f.to) + '\u00bb (' + f.found + ' ключей)';
-    }).join(', ') + '. Если это не опечатка \u2014 поправьте сид и запустите заново.';
+    _selWarn.innerHTML = T('\u2705 Сид исправлен автоматически: ') + _typo.fixes.map(function(f) {
+      return T('\u00ab') + esc(f.from) + T('\u00bb \u2192 \u00ab') + esc(f.to) + T('\u00bb (') + f.found + T(' ключей)');
+    }).join(', ') + T('. Если это не опечатка \u2014 поправьте сид и запустите заново.');
     _selWarn.style.display = 'block';
-    pi('Сид исправлен: \u00ab' + seed + '\u00bb. Запускаем фильтры...');
+    pi(T('Сид исправлен: \u00ab') + seed + T('\u00bb. Запускаем фильтры...'));
   }
 
   // FILTER
@@ -2515,11 +2532,11 @@ async function runAll() {
     // Blocked = полный список (anchors + grey + срезы из _trace), а не только gc+tc
     document.getElementById('stBlocked').textContent = blockedItems.length;
 
-    pi('Фильтры: ' + vc + ' VALID, ' + blockedItems.length + ' blocked. Кластеризация...');
+    pi(T('Фильтры: ') + vc + ' VALID, ' + blockedItems.length + T(' blocked. Кластеризация...'));
   } catch(e) {
     st(3, 'error');
     errors.push('Filters: ' + e.message);
-    pi('Ошибка фильтрации: ' + e.message);
+    pi(T('Ошибка фильтрации: ') + e.message);
     finalize(t0, btn);
     return;
   }
@@ -2547,9 +2564,9 @@ async function runAll() {
     pipelineTotal = total; updTotal();                                                                     // v4.14
 
     if (errors.length) {
-      pi('Предупреждения: ' + errors.join(' | '));
+      pi(T('Предупреждения: ') + errors.join(' | '));
     } else {
-      pi('Готово. ' + allKws.length + ' raw, ' + (filteredData.keywords || []).length + ' valid, ' + (m.clusters_count || 0) + ' кластеров.' + (queueWaitTotal ? ' Ожидание в очереди: ' + Math.round(queueWaitTotal / 1000) + ' с.' : ''));
+      pi(T('Готово. ') + allKws.length + ' raw, ' + (filteredData.keywords || []).length + ' valid, ' + (m.clusters_count || 0) + T(' кластеров.') + (queueWaitTotal ? T(' Ожидание в очереди: ') + Math.round(queueWaitTotal / 1000) + T(' с.') : ''));
     }
   } catch(e) {
     st(4, 'error');
@@ -2564,7 +2581,7 @@ async function runAll() {
 // ═══ РЕЛЕВАНТНЫЙ ПОИСК: сырьё сида + вариантов, без фильтров/кластеров ═══
 async function runRelevant(seed, country, language, operator, cp, base, t0, btn) {
   st(0, 'running'); st(1, 'running'); st(2, 'running'); st(3, 'running');
-  pi('Релевантный поиск: сид в парсер ‖ генерация, варианты по очереди, фильтры по конвейеру...');
+  pi(T('Релевантный поиск: сид в парсер ‖ генерация, варианты по очереди, фильтры по конвейеру...'));
   var data = null;
   try {
     // Те же параметры фильтров, что у прямого режима (ALL_FILTERS, L3_MODEL/EFFORT, пороги L2)
@@ -2575,10 +2592,10 @@ async function runRelevant(seed, country, language, operator, cp, base, t0, btn)
                         '&clustering=true&cluster_model=' + enc(CLUSTER_MODEL));
     if (!r.ok) throw new Error('HTTP ' + r.status);
     data = await r.json();
-    if (data.error) throw new Error(data.error);
+    if (data.error) throw new Error(TS(data.error));
   } catch (e) {
     st(0, 'error'); st(1, 'error'); st(2, 'error'); st(3, 'error');
-    pi('Ошибка релевантного поиска: ' + e.message);
+    pi(T('Ошибка релевантного поиска: ') + e.message);
     finalize(t0, btn);
     return;
   }
@@ -2613,7 +2630,7 @@ async function runRelevant(seed, country, language, operator, cp, base, t0, btn)
   document.getElementById('cardCostGen').style.display = '';
   document.getElementById('stCostGen').textContent = genCost ? ('$' + genCost.toFixed(4)) : '\u2014';
   document.getElementById('stCostL25').textContent = fmtCost(l25Cost);
-  document.getElementById('lblCostL25').textContent = 'L2.5 $ (цепь ' + fmtCost(Math.max(0, (l25Cost || 0) - crossCost)) + ' + кросс ' + fmtCost(crossCost) + ')';
+  document.getElementById('lblCostL25').textContent = T('L2.5 $ (цепь ') + fmtCost(Math.max(0, (l25Cost || 0) - crossCost)) + T(' + кросс ') + fmtCost(crossCost) + ')';
   document.getElementById('stCostL3').textContent  = fmtCost(l3Cost);
   showGeoCost(data.geo_exist_stats);   // v4.5: geo_exist итогового результата (по источникам не раскладывается)
   // var total = (genCost || 0) + (l25Cost || 0) + (l3Cost || 0);   // до v4.5: без geo
@@ -2641,29 +2658,29 @@ async function runRelevant(seed, country, language, operator, cp, base, t0, btn)
     // document.getElementById('stTotalCost').textContent = total ? ('$' + total.toFixed(4)) : '\u2014';   // до v4.14: только конвейер
     pipelineTotal = total; updTotal();                                                                     // v4.14
   } else if (cl && cl.error) {
-    document.getElementById('clusterContent').innerHTML = '<div class="err-box">' + esc(cl.error) + '</div>';
+    document.getElementById('clusterContent').innerHTML = '<div class="err-box">' + esc(TS(cl.error)) + '</div>';
     document.getElementById('secClusters').style.display = 'block';
   }
-  pi('Релевантный поиск: ' + (data.raw_count || 0) + ' raw → ' + vc + ' VALID, ' + blockedItems.length +
-     ' blocked' + (cl && !cl.error ? (', ' + clustersN + ' кластеров') : '') + '.');
+  pi(T('Релевантный поиск: ') + (data.raw_count || 0) + ' raw → ' + vc + ' VALID, ' + blockedItems.length +
+     ' blocked' + (cl && !cl.error ? (', ' + clustersN + T(' кластеров')) : '') + '.');
   finalize(t0, btn);
 }
 
 function renderRelevant(d) {
   var rel = d.relevant || {}, stt = rel.stats || {};
   var h = '';
-  h += '<div><b>Варианты в работу (' + (rel.final || []).length + '):</b> ' +
+  h += T('<div><b>Варианты в работу (') + (rel.final || []).length + '):</b> ' +
        ((rel.final || []).map(esc).join(' &bull; ') || '\u2014') + '</div>';
-  if (rel.error) h += '<div style="color:#dc2626;">Генерация: ' + esc(rel.error) + '</div>';
+  if (rel.error) h += T('<div style="color:#dc2626;">Генерация: ') + esc(rel.error) + '</div>';
   if (stt.gen) {
-    h += '<div style="font-size:11px;color:var(--tx3);margin:4px 0 10px;">Генерация ' + (stt.gen.wall || 0).toFixed(1) + 's $' + (stt.gen.cost || 0).toFixed(5) +
-         ' | Кластер ' + (stt.ver.wall || 0).toFixed(1) + 's $' + (stt.ver.cost || 0).toFixed(5) +
-         (stt.ver.fallback_json ? ' | откат на JSON' : '') + ' | цепочка ' + (stt.total_wall || 0).toFixed(1) + 's | ' + esc(stt.build || '') + '</div>';
+    h += T('<div style="font-size:11px;color:var(--tx3);margin:4px 0 10px;">Генерация ') + (stt.gen.wall || 0).toFixed(1) + 's $' + (stt.gen.cost || 0).toFixed(5) +
+         T(' | Кластер ') + (stt.ver.wall || 0).toFixed(1) + 's $' + (stt.ver.cost || 0).toFixed(5) +
+         (stt.ver.fallback_json ? T(' | откат на JSON') : '') + T(' | цепочка ') + (stt.total_wall || 0).toFixed(1) + 's | ' + esc(stt.build || '') + '</div>';
   }
   h += '<table style="border-collapse:collapse;width:100%;font-size:12px;margin-bottom:10px;">' +
-       '<tr style="color:var(--tx3);text-align:left;"><th>Источник</th><th>Запрос</th><th>sfx/pfx/ifx</th><th>Сырых</th><th>Дедуп</th><th>В фильтры</th><th>VALID</th><th>GREY</th><th>Blocked</th><th>L2.5 $</th><th>L3 $</th><th>Кросс L2.5</th><th>Парсинг</th><th>Фильтры</th></tr>';
+       T('<tr style="color:var(--tx3);text-align:left;"><th>Источник</th><th>Запрос</th><th>sfx/pfx/ifx</th><th>Сырых</th><th>Дедуп</th><th>В фильтры</th><th>VALID</th><th>GREY</th><th>Blocked</th><th>L2.5 $</th><th>L3 $</th><th>Кросс L2.5</th><th>Парсинг</th><th>Фильтры</th></tr>');
   (d.sources || []).forEach(function(s) {
-    var ferr = s.filter_error ? '<br><span style="color:#dc2626;">фильтры: ' + esc(s.filter_error) + '</span>' : '';
+    var ferr = s.filter_error ? T('<br><span style="color:#dc2626;">фильтры: ') + esc(s.filter_error) + '</span>' : '';
     h += '<tr style="border-top:1px solid var(--bdr);"><td>' + esc(s.id) + '</td><td>' + esc(s.query) +
          (s.error ? '<br><span style="color:#dc2626;">' + esc(s.error) + '</span>' : '') + ferr + '</td><td>' +
          (s.error ? '\u2014' : (s.suffix + '/' + s.prefix + '/' + s.infix)) + '</td><td>' + s.raw +
@@ -2680,26 +2697,26 @@ function renderRelevant(d) {
     (s.cross_cut_keys || []).forEach(function(k) { xcut.push({src: s.id, kw: k}); });
   });
   if (xcut.length) {
-    h += '<details open style="margin-bottom:10px;"><summary style="cursor:pointer;font-size:12px;color:#dc2626;"><b>Срезано перекрёстным L2.5 против исходного сида (' + xcut.length + ')</b></summary>' +
+    h += T('<details open style="margin-bottom:10px;"><summary style="cursor:pointer;font-size:12px;color:#dc2626;"><b>Срезано перекрёстным L2.5 против исходного сида (') + xcut.length + ')</b></summary>' +
          '<div style="max-height:260px;overflow:auto;font-size:12px;margin-top:6px;">';
     xcut.forEach(function(x) { h += '<div>' + esc(x.kw) + ' <span style="color:var(--tx3);font-size:10px;">' + esc(x.src) + '</span></div>'; });
     h += '</div></details>';
   }
   if (rel.families && rel.families.length) {
-    h += '<details><summary style="cursor:pointer;font-size:12px;color:var(--tx3);">Семьи (' + rel.families.length + ')</summary>';
+    h += T('<details><summary style="cursor:pointer;font-size:12px;color:var(--tx3);">Семьи (') + rel.families.length + ')</summary>';
     rel.families.forEach(function(f) {
       h += '<div style="padding:3px 0;"><b>' + esc(f.rep) + '</b> <span style="color:var(--tx3);">&larr; ' + f.members.map(esc).join(', ') + '</span></div>';
     });
     h += '</details>';
   }
   var sg = d.stages || {};
-  h += '<div style="font-size:11px;color:var(--tx3);margin-top:8px;">Этапы: сид ‖ генерация ' + (sg.seed_parse_and_gen || 0) + 's | варианты по очереди ' +
-       (sg.variants_parse || 0) + 's | ожидание хвоста фильтров ' + (sg.filters_tail_wait != null ? sg.filters_tail_wait + 's' : '\u2014') +
-       ' | фильтры внахлёст с парсингом (сэкономлено конвейером) ' + (sg.filters_overlap_with_parse != null ? sg.filters_overlap_with_parse + 's' : '\u2014') +
-       ' | снято дедупом до фильтров ' + (sg.dedup_removed != null ? sg.dedup_removed + ' ключей' : '\u2014') +
-       ' | всего ' + d.elapsed_time + 's | ' + esc((d.build || {}).worker || '') + '</div>';
+  h += T('<div style="font-size:11px;color:var(--tx3);margin-top:8px;">Этапы: сид ‖ генерация ') + (sg.seed_parse_and_gen || 0) + T('s | варианты по очереди ') +
+       (sg.variants_parse || 0) + T('s | ожидание хвоста фильтров ') + (sg.filters_tail_wait != null ? sg.filters_tail_wait + 's' : '\u2014') +
+       T(' | фильтры внахлёст с парсингом (сэкономлено конвейером) ') + (sg.filters_overlap_with_parse != null ? sg.filters_overlap_with_parse + 's' : '\u2014') +
+       T(' | снято дедупом до фильтров ') + (sg.dedup_removed != null ? sg.dedup_removed + T(' ключей') : '\u2014') +
+       T(' | всего ') + d.elapsed_time + 's | ' + esc((d.build || {}).worker || '') + '</div>';
   var vkeys = (d.keywords || []).map(function(k) { return typeof k === 'string' ? k : (k.keyword || k.query || ''); });
-  h += '<details style="margin-top:8px;"><summary style="cursor:pointer;font-size:12px;color:var(--tx3);">VALID с источниками (' + vkeys.length + ')</summary>' +
+  h += T('<details style="margin-top:8px;"><summary style="cursor:pointer;font-size:12px;color:var(--tx3);">VALID с источниками (') + vkeys.length + ')</summary>' +
        '<div style="max-height:420px;overflow:auto;font-size:12px;margin-top:6px;">';
   vkeys.forEach(function(k) {
     h += '<div>' + esc(k) + ' <span style="color:var(--tx3);font-size:10px;">' + esc(((d.keywords_sources || {})[k] || []).join(', ')) + '</span></div>';
@@ -2719,7 +2736,7 @@ function finalize(t0, btn) {
   document.getElementById('summaryStats').classList.add('show');
   if (ktKws.length && allKws.length) runKT();
   btn.disabled = false;
-  btn.textContent = 'Поиск';   // v1.4: 'Запустить'
+  btn.textContent = T('Поиск');   // v1.4: 'Запустить'
   document.documentElement.dataset.run = 'on'; document.documentElement.dataset.st = 'own';   // v2.1: после прогона — результаты и кнопки модулей, слоган уходит
 }
 
@@ -2789,7 +2806,7 @@ function renderClusters(data) {                                 // app v2.1: р�
     return b[1] - a[1]; });
   document.getElementById('clusterBadge').textContent = sorted.filter(function(e) { return e[0] !== 'UNASSIGNED' && e[0] !== UNLOCK_CLUSTER; }).length;   // как в карточке «кластеров»
   if (!sorted.length) {
-    document.getElementById('clusterContent').innerHTML = '<div class="tabcard"><div class="empty">Кластеры не получены</div></div>';
+    document.getElementById('clusterContent').innerHTML = T('<div class="tabcard"><div class="empty">Кластеры не получены</div></div>');
     document.getElementById('secClusters').style.display = 'block';
     return;
   }
@@ -2798,11 +2815,11 @@ function renderClusters(data) {                                 // app v2.1: р�
     var name = entry[0], size = entry[1], kws = clusters[name] || [], una = (name === 'UNASSIGNED'), gid = 'cg_' + idx;
     var rows = kws.map(function(kw) {
       var on = selectedKws.has(kw);
-      return '<div class="kr' + (on ? ' sel' : '') + '"><label class="cb"><input type="checkbox" class="kwsel" data-kw="' + esc(kw) + '"' + (on ? ' checked' : '') + ' onchange="kwSel(this)"></label><span class="k">' + esc(kw) + '</span><span class="fr" title="Частота появится после беты">—</span></div>';
+      return '<div class="kr' + (on ? ' sel' : '') + '"><label class="cb"><input type="checkbox" class="kwsel" data-kw="' + esc(kw) + '"' + (on ? ' checked' : '') + ' onchange="kwSel(this)"></label><span class="k">' + esc(kw) + T('</span><span class="fr" title="Частота появится после беты">—</span></div>');
     }).join('');
-    html += '<div class="cl' + (una ? ' una' : '') + '" id="' + gid + '"><div class="band"><span class="l"><label class="cb bcb" title="Выбрать кластер целиком"><input type="checkbox" onchange="bandSel(\'' + gid + '\', this)"></label>' +
-      '<span class="t">' + (una ? 'Без кластера' : esc(name)) + '</span></span><span class="r"><button class="chip" onclick="clusterSel(\'' + gid + '\')">все</button><span class="cnt">' + size + '</span></span></div>' +
-      (idx === 0 ? '<div class="khead"><span></span><span>Ключ</span><span title="Появится после беты">частота / мес</span></div>' : '') + rows + '</div>';   // колонка частоты — прочерки, пока нет данных (решение Andrew)
+    html += '<div class="cl' + (una ? ' una' : '') + '" id="' + gid + T('"><div class="band"><span class="l"><label class="cb bcb" title="Выбрать кластер целиком"><input type="checkbox" onchange="bandSel(\'') + gid + '\', this)"></label>' +
+      '<span class="t">' + (una ? T('Без кластера') : esc(name)) + '</span></span><span class="r"><button class="chip" onclick="clusterSel(\'' + gid + T('\')">все</button><span class="cnt">') + size + '</span></span></div>' +
+      (idx === 0 ? T('<div class="khead"><span></span><span>Ключ</span><span title="Появится после беты">частота / мес</span></div>') : '') + rows + '</div>';   // колонка частоты — прочерки, пока нет данных (решение Andrew)
   });
   if (data.errors && data.errors.length) html = '<div class="err-box">' + data.errors.map(esc).join('<br>') + '</div>' + html;
   document.getElementById('clusterContent').innerHTML = html;
@@ -2891,7 +2908,7 @@ function filterBlocked() {                                     // app v2.1: ст
   blockedItems.forEach(function(it) {
     html += '<div class="xr"><label class="cb"><input type="checkbox" data-kw="' + esc(it.text) + '"></label><span class="k">' + esc(it.text) + '</span><span class="why">' + esc(blkReason(it)) + '</span></div>';
   });
-  document.getElementById('blockedList').innerHTML = html || '<div class="empty">Отсеянных нет</div>';
+  document.getElementById('blockedList').innerHTML = html || T('<div class="empty">Отсеянных нет</div>');
   document.getElementById('blkCnt').textContent = blockedItems.length;
   blkSync();
 }
@@ -2909,11 +2926,11 @@ function loadKTcsv(inp) {
   var f = inp.files[0];
   if (!f) return;
   var reader = new FileReader();
-  reader.onerror = function() { alert('Не удалось прочитать файл: ' + (reader.error ? reader.error.message : 'неизвестная ошибка')); };
+  reader.onerror = function() { alert(T('Не удалось прочитать файл: ') + (reader.error ? reader.error.message : T('неизвестная ошибка'))); };
   reader.onload = function(e) {
     try {
       var text = e.target.result;
-      if (!text) { alert('Файл пустой'); return; }
+      if (!text) { alert(T('Файл пустой')); return; }
       if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1);
       var lines = text.split(/\r?\n/).map(function(l) { return l.trim(); }).filter(Boolean);
       var start = (lines.length && lines[0].toLowerCase() === 'keywords') ? 1 : 0;
@@ -2924,9 +2941,9 @@ function loadKTcsv(inp) {
         document.getElementById('secKT').style.display = 'block';
         document.getElementById('bodyKT').classList.remove('hidden');
         document.getElementById('arrowKT').classList.add('open');
-        document.getElementById('ktListKT').innerHTML = '<div class="empty">' + ktKws.length + ' ключей загружено. Запустите парсер.</div>';
+        document.getElementById('ktListKT').innerHTML = '<div class="empty">' + ktKws.length + T(' ключей загружено. Запустите парсер.</div>');
       }
-    } catch(err) { alert('Ошибка разбора CSV: ' + err.message); }
+    } catch(err) { alert(T('Ошибка разбора CSV: ') + err.message); }
   };
   reader.readAsText(f, 'UTF-8');
   inp.value = '';
@@ -2978,7 +2995,7 @@ function runKT() {
   document.getElementById('ktTotalKT').textContent   = ktSet.size;
   document.getElementById('ktOursN').textContent    = oursOnly.length;
   document.getElementById('ktKTN').textContent      = ktOnly.length;
-  document.getElementById('ktBadge').textContent    = common.length + ' общих';
+  document.getElementById('ktBadge').textContent    = common.length + T(' общих');
 
   renderKTlist('ours', oursOnly);
   renderKTlist('kt',   ktOnly);
@@ -2995,14 +3012,14 @@ function renderKTlist(side, kws) {
   var filtered = q ? kws.filter(function(k) { return k.indexOf(q) !== -1; }) : kws;
   var html = '';
   filtered.forEach(function(k) { html += '<div class="kt-kw">' + esc(k) + '</div>'; });
-  document.getElementById(listId).innerHTML = html || '<div class="empty">Нет ключей</div>';
+  document.getElementById(listId).innerHTML = html || T('<div class="empty">Нет ключей</div>');
 }
 
 function filterKT(side) { renderKTlist(side, side === 'ours' ? oursOnly : ktOnly); }
 
 function exportCSV() {
-  if (!filteredData) { alert('Нет данных'); return; }
-  var csv = '\uFEFFКлюч;Статус\n';
+  if (!filteredData) { alert(T('Нет данных')); return; }
+  var csv = T('\uFEFFКлюч;Статус\n');
   (filteredData.keywords || []).forEach(function(k) { csv += k + ';VALID\n'; });
   (filteredData.keywords_grey || []).forEach(function(k) {
     var t = typeof k === 'string' ? k : (k.query || k.keyword || '');
@@ -3046,14 +3063,14 @@ function autopilotJSON() {
   return out;
 }
 async function runMinus(mode) {
-  if (!filteredData) { alert('Нет данных'); return; }
+  if (!filteredData) { alert(T('Нет данных')); return; }
   // if (!selectedKws.size) { alert('Отметьте в кластерах ключи, по которым будете рекламироваться'); return; }   // v1.4
   if (!selectedKws.size) { needKeysHint(); return; }   // v2.1
   var st = document.getElementById('minusStatus');
   setMinusButtons(false);
   document.getElementById('resTabs').style.display = 'flex';
-  st.textContent = mode === 'wide' ? 'Считаю: семантика + генерация с поиском (до 2 минут)…' : 'Считаю…';
-  opStart(mode === 'wide' ? 'Минус-слова, широкий поиск' : 'Минус-слова из семантики', mode === 'wide' ? 'Анализ семантики, затем генерация с поиском — до 2 минут' : 'Анализ семантики — до минуты');
+  st.textContent = mode === 'wide' ? T('Считаю: семантика + генерация с поиском (до 2 минут)…') : T('Считаю…');
+  opStart(mode === 'wide' ? T('Минус-слова, широкий поиск') : T('Минус-слова из семантики'), mode === 'wide' ? T('Анализ семантики, затем генерация с поиском — до 2 минут') : T('Анализ семантики — до минуты'));
   var body = { autopilot: autopilotJSON(), selected: Array.from(selectedKws),
                country: document.getElementById('country').value, language: document.getElementById('language').value };
   var t0 = Date.now();
@@ -3061,16 +3078,16 @@ async function runMinus(mode) {
     var r = await fetch(API[apiMode] + (mode === 'wide' ? '/api/minus-wide' : '/api/minus-semantics'),
       { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body) });
     var d = await r.json();
-    if (!r.ok || d.error) throw new Error(d.error || ('HTTP ' + r.status));
+    if (!r.ok || d.error) throw new Error(TS(d.error) || ('HTTP ' + r.status));
     d._mode = mode; lastMinus = d;
     renderMinus(d);
     addOpCost('minus', (d.stats || {}).total_cost);                // v4.14: в Total
-    st.textContent = 'Готово, ' + ((Date.now() - t0) / 1000).toFixed(1) + 's';
+    st.textContent = T('Готово, ') + ((Date.now() - t0) / 1000).toFixed(1) + 's';
     setOpTime('lblCostMinus', d, t0);                                        // app v1.4
     showTab('minus');                                             // v4.7: результат сразу на первом экране
     document.getElementById('summaryStats').scrollIntoView({behavior: 'smooth', block: 'start'});
     opDone();
-  } catch (e) { st.innerHTML = '<span style="color:var(--red)">' + esc(e.message) + '</span>'; opDone('Минуса: ' + e.message); }
+  } catch (e) { st.innerHTML = '<span style="color:var(--red)">' + esc(e.message) + '</span>'; opDone(T('Минуса: ') + e.message); }
   setMinusButtons(true);
 }
 function setMinusButtons(on) {
@@ -3100,28 +3117,28 @@ function renderMinus(d) {
   var mb = document.getElementById('minusBadge'); mb.textContent = d.minus_words.length + phrases.length; mb.style.display = '';
 
   var stat = function(k, v) { return '<span>' + k + ' <b>' + v + '</b></span>'; };
-  var h = '<div class="mn-stats">' + stat('минус-слов', d.minus_words.length) + stat('фраз', phrases.length);
-  if (wide) h += stat('семантика', s.from_sem) + stat('широкий', s.from_wide) + stat('оба', s.both) + stat('снято шитом', s.wide_shielded);
-  else h += stat('выбрано', s.selected + ' / ' + s.valid_total) + stat('гео выброшено', s.geo_dropped) + stat('в цензор', s.candidates) + stat('перекрыто', s.covered || 0);
-  h += stat('цена', fmtCost(cost)) + stat('время', s.total_wall + 's') + '</div>';
+  var h = '<div class="mn-stats">' + stat(T('минус-слов'), d.minus_words.length) + stat(T('фраз'), phrases.length);
+  if (wide) h += stat(T('семантика'), s.from_sem) + stat(T('широкий'), s.from_wide) + stat(T('оба'), s.both) + stat(T('снято шитом'), s.wide_shielded);
+  else h += stat(T('выбрано'), s.selected + ' / ' + s.valid_total) + stat(T('гео выброшено'), s.geo_dropped) + stat(T('в цензор'), s.candidates) + stat(T('перекрыто'), s.covered || 0);
+  h += stat(T('цена'), fmtCost(cost)) + stat(T('время'), s.total_wall + 's') + '</div>';
 
-  h += '<div class="mn-tools"><button class="bf-btn" onclick="copyMinus()">Копировать минуса</button>'
-     + '<button class="bf-btn" onclick="copyPhrases()">Копировать фразы</button>'
-     + '<button class="bf-btn" onclick="dlMinus()">Скачать JSON</button></div>';
+  h += T('<div class="mn-tools"><button class="bf-btn" onclick="copyMinus()">Копировать минуса</button>')
+     + T('<button class="bf-btn" onclick="copyPhrases()">Копировать фразы</button>')
+     + T('<button class="bf-btn" onclick="dlMinus()">Скачать JSON</button></div>');
 
-  h += '<div class="mn-sub">Минус-слова</div><div class="mn-list">';
+  h += T('<div class="mn-sub">Минус-слова</div><div class="mn-list">');
   d.minus_words.forEach(function(x) {
     var tags = '';
-    if (wide) tags += '<span class="mn-tag ' + x.source + '">' + ({sem:'семантика', wide:'широкий', both:'оба'}[x.source] || x.source) + '</span>';
-    if (x.source === 'spec' || x.unit) tags += '<span class="mn-tag spec">спец · ' + esc(x.unit || '') + '</span>';
-    if (x.covered_by) tags += '<span class="mn-tag cov">перекрыто: ' + esc(x.covered_by.join(', ')) + '</span>';
+    if (wide) tags += '<span class="mn-tag ' + x.source + '">' + ({sem:T('семантика'), wide:T('широкий'), both:T('оба')}[x.source] || x.source) + '</span>';
+    if (x.source === 'spec' || x.unit) tags += T('<span class="mn-tag spec">спец · ') + esc(x.unit || '') + '</span>';
+    if (x.covered_by) tags += T('<span class="mn-tag cov">перекрыто: ') + esc(x.covered_by.join(', ')) + '</span>';
     h += '<label class="mn-item"><input type="checkbox" class="mnsel" data-word="' + esc(x.word) + '"' + (x.covered_by ? '' : ' checked') + '> '
        + esc(x.word) + tags + '<span class="keys" title="' + esc((x.keys || []).join(' | ')) + '">' + ((x.keys || []).length ? (x.keys.length + ': ' + esc(x.keys.join(' | '))) : '') + '</span></label>';
   });
   h += '</div>';
 
   if (phrases.length) {
-    h += '<div class="mn-sub">Фразовые минуса из инфо-запросов</div><div class="mn-list">';
+    h += T('<div class="mn-sub">Фразовые минуса из инфо-запросов</div><div class="mn-list">');
     phrases.forEach(function(x) {
       h += '<div class="mn-item">"' + esc(x.phrase) + '"<span class="keys" title="' + esc(x.keys.join(' | ')) + '">' + x.keys.length + ': ' + esc(x.keys.join(' | ')) + '</span></div>';
     });
@@ -3132,15 +3149,15 @@ function renderMinus(d) {
     return '<details class="mn-det"><summary>' + title + ' (' + rows.length + ')</summary><div class="mn-list">'
       + rows.map(function(r) { return '<div class="mn-item">' + r + '</div>'; }).join('') + '</div></details>';
   };
-  h += det('Срез цензора — не минус', (sem.removed || []).map(function(x) { return esc(x.word) + '<span class="keys">' + esc(x.keys.join(' | ')) + '</span>'; }));
-  h += det('Срез цензора — фразы, не минус', (sem.removed_phrases || []).map(function(x) { return '"' + esc(x.phrase) + '"<span class="keys">' + esc(x.keys.join(' | ')) + '</span>'; }));
-  h += det('Защищено выбранными ключами', (sem.shielded || []).map(function(x) { return (x.kind === 'phrase' ? '"' + esc(x.word) + '"' : esc(x.word)) + '<span class="keys">← ' + esc(x.by) + '</span>'; }));
-  h += det('Остаток без минуса', (sem.no_minus || []).map(esc));
+  h += det(T('Срез цензора — не минус'), (sem.removed || []).map(function(x) { return esc(x.word) + '<span class="keys">' + esc(x.keys.join(' | ')) + '</span>'; }));
+  h += det(T('Срез цензора — фразы, не минус'), (sem.removed_phrases || []).map(function(x) { return '"' + esc(x.phrase) + '"<span class="keys">' + esc(x.keys.join(' | ')) + '</span>'; }));
+  h += det(T('Защищено выбранными ключами'), (sem.shielded || []).map(function(x) { return (x.kind === 'phrase' ? '"' + esc(x.word) + '"' : esc(x.word)) + '<span class="keys">← ' + esc(x.by) + '</span>'; }));
+  h += det(T('Остаток без минуса'), (sem.no_minus || []).map(esc));
   if (wide) {
-    h += det('Широкий: снято шитом (слово в выбранном ключе)', (d.wide_shielded || []).map(function(x) { return esc(x.word) + '<span class="keys">← ' + esc(x.by) + '</span>'; }));
-    h += det('Широкий: срезано цензором', (d.wide.removed || []).map(function(x) { return esc(x.word) + '<span class="keys">' + esc(x.by || '') + '</span>'; }));
-    h += det('Широкий: не про сид (LLM-1)', (d.wide.unrelated || []).map(function(x) { return esc(x.word) + '<span class="keys">' + esc(x.by || '') + '</span>'; }));
-    h += det('Широкий: срезано фильтрами', (d.wide.trash || []).map(function(x) { return esc(x.word) + '<span class="keys">' + esc((x.by || '') + ' ' + (x.reason || '')) + '</span>'; }));
+    h += det(T('Широкий: снято шитом (слово в выбранном ключе)'), (d.wide_shielded || []).map(function(x) { return esc(x.word) + '<span class="keys">← ' + esc(x.by) + '</span>'; }));
+    h += det(T('Широкий: срезано цензором'), (d.wide.removed || []).map(function(x) { return esc(x.word) + '<span class="keys">' + esc(x.by || '') + '</span>'; }));
+    h += det(T('Широкий: не про сид (LLM-1)'), (d.wide.unrelated || []).map(function(x) { return esc(x.word) + '<span class="keys">' + esc(x.by || '') + '</span>'; }));
+    h += det(T('Широкий: срезано фильтрами'), (d.wide.trash || []).map(function(x) { return esc(x.word) + '<span class="keys">' + esc((x.by || '') + ' ' + TR(x.reason || '')) + '</span>'; }));
   }
   document.getElementById('minusContent').innerHTML = h;
 }
@@ -3163,15 +3180,15 @@ function dlMinus() {
 // ═══ v4.8: КАРТА ИНТЕНТОВ (конвейер Gemini → Claude → GPT по VALID) ═══════════
 function setIntentButton(on) { document.getElementById('btnIntents').disabled = !on; }
 async function runIntents() {
-  if (!filteredData) { alert('Нет данных'); return; }
+  if (!filteredData) { alert(T('Нет данных')); return; }
   var vkeys = (filteredData.keywords || []).map(function(k) { return typeof k === 'string' ? k : (k.keyword || k.query || ''); }).filter(Boolean);
-  if (!vkeys.length) { alert('Нет VALID-ключей для карты интентов'); return; }
+  if (!vkeys.length) { alert(T('Нет VALID-ключей для карты интентов')); return; }
   var st = document.getElementById('intentStatus');
   setIntentButton(false); setCmapButton(false); lastCmap = null;   // v4.12: новая карта интентов → старое дерево неактуально
   setPortraitButton(false); lastPortrait = null;                   // v4.13: и старый портрет
   document.getElementById('resTabs').style.display = 'flex';
-  st.textContent = 'Интенты: Gemini → Claude → GPT, карта + размножение (до 4 минут)…';
-  if (!_opChain) opStart('Список интентов', 'Собираем карту: предмет, варианты, этапы пути, группы запросов — до 4 минут');
+  st.textContent = T('Интенты: Gemini → Claude → GPT, карта + размножение (до 4 минут)…');
+  if (!_opChain) opStart(T('Список интентов'), T('Собираем карту: предмет, варианты, этапы пути, группы запросов — до 4 минут'));
   var body = { seed: filteredData.seed || document.getElementById('seed').value.trim(), keywords: vkeys,
                country: document.getElementById('country').value, language: document.getElementById('language').value,
                city: document.getElementById('city').value };
@@ -3180,18 +3197,18 @@ async function runIntents() {
     var r = await fetch(API[apiMode] + '/api/intent-map',
       { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body) });
     var d = await r.json();
-    if (!r.ok || d.error) throw new Error(d.error || ('HTTP ' + r.status));
+    if (!r.ok || d.error) throw new Error(TS(d.error) || ('HTTP ' + r.status));
     lastIntents = d;
     renderIntents(d);
     addOpCost('intents', (d.stats || {}).total_cost);              // v4.14: в Total
     setCmapButton(true);                                            // v4.12
     // setPortraitButton(true);                                     // v4.13 — v4.14: включается в конце, вместе с кнопкой интентов
-    st.textContent = 'Готово, ' + ((Date.now() - t0) / 1000).toFixed(1) + 's';
+    st.textContent = T('Готово, ') + ((Date.now() - t0) / 1000).toFixed(1) + 's';
     setOpTime('lblCostIntent', d, t0);                                        // app v1.4
     showTab('intent');
     document.getElementById('summaryStats').scrollIntoView({behavior: 'smooth', block: 'start'});
     if (!_opChain) opDone();
-  } catch (e) { st.innerHTML = '<span style="color:var(--red)">' + esc(e.message) + '</span>'; if (!_opChain) opDone('Интенты: ' + e.message); }
+  } catch (e) { st.innerHTML = '<span style="color:var(--red)">' + esc(e.message) + '</span>'; if (!_opChain) opDone(T('Интенты: ') + e.message); }
   setIntentButton(true);
   setPortraitButton(true);                                          // v4.14: и при ошибке интентов — портрет соберёт их повторно
 }
@@ -3205,47 +3222,47 @@ function renderIntents(d) {
   var ib = document.getElementById('intentBadge'); ib.textContent = intents.length; ib.style.display = '';
 
   var stat = function(k, v) { return '<span>' + k + ' <b>' + v + '</b></span>'; };
-  var h = '<div class="mn-stats">' + stat('групп', s.groups || 0) + stat('запросов моделей', s.queries || 0) + stat('этапов', s.journey || 0)
-        + stat('вариантов', (s.variants || 0) + ' (+' + (s.attrs || 0) + ' признаков)') + stat('городов', s.cities || 0)
-        + stat('интентов', intents.length + (s.capped ? ' (потолок!)' : ''))
-        + stat('ключей разложено', (s.keys_assigned || 0) + ' / ' + (d.keywords_in || 0))
-        + stat('якорь / по ключам / вериф. / срезано', (s.anchor || 0) + ' / ' + (s.key_backed || 0) + ' / ' + (s.verified || 0) + ' / ' + (s.cut || 0))
-        + stat('цена', fmtCost(s.total_cost)) + stat('время', (s.total_wall || 0) + 's') + '</div>';
+  var h = '<div class="mn-stats">' + stat(T('групп'), s.groups || 0) + stat(T('запросов моделей'), s.queries || 0) + stat(T('этапов'), s.journey || 0)
+        + stat(T('вариантов'), (s.variants || 0) + ' (+' + (s.attrs || 0) + T(' признаков)')) + stat(T('городов'), s.cities || 0)
+        + stat(T('интентов'), intents.length + (s.capped ? T(' (потолок!)') : ''))
+        + stat(T('ключей разложено'), (s.keys_assigned || 0) + ' / ' + (d.keywords_in || 0))
+        + stat(T('якорь / по ключам / вериф. / срезано'), (s.anchor || 0) + ' / ' + (s.key_backed || 0) + ' / ' + (s.verified || 0) + ' / ' + (s.cut || 0))
+        + stat(T('цена'), fmtCost(s.total_cost)) + stat(T('время'), (s.total_wall || 0) + 's') + '</div>';
 
   // проходы конвейера + верификатор
   h += '<div class="mn-stats">';
   stages.forEach(function(x) {
     if (x.stage === 'verify') {
-      h += '<span><span class="im-tag sv">вериф. · ' + esc(x.model) + ' ' + esc(x.thinking) + ' ×' + (x.votes_valid || 0) + '</span> '
-         + (x.error ? '<b style="color:var(--red)">ошибка</b> ' : '')
-         + 'кандидатов <b>' + x.candidates + '</b>, оставлено <b>' + x.kept + '</b>, срезано <b>' + x.cut + '</b>'
-         + ' · ' + x.in + '/' + x.out + ' ткн · ' + fmtCost(x.cost) + ' · ' + x.wall + 's</span>';
+      h += T('<span><span class="im-tag sv">вериф. · ') + esc(x.model) + ' ' + esc(x.thinking) + ' ×' + (x.votes_valid || 0) + '</span> '
+         + (x.error ? T('<b style="color:var(--red)">ошибка</b> ') : '')
+         + T('кандидатов <b>') + x.candidates + T('</b>, оставлено <b>') + x.kept + T('</b>, срезано <b>') + x.cut + '</b>'
+         + ' · ' + x.in + '/' + x.out + T(' ткн · ') + fmtCost(x.cost) + ' · ' + x.wall + 's</span>';
       return;
     }
     var a = x.added || {};
     h += '<span><span class="im-tag s' + x.stage + '">' + x.stage + ' · ' + esc(x.model) + ' ' + esc(x.thinking) + '</span> '
-       + (x.error ? '<b style="color:var(--red)">ошибка</b> ' : '')
-       + (x.mode === 'build' ? 'построил' : 'добавил') + ': групп <b>' + (a.groups || 0) + '</b>, запросов <b>' + (a.queries || 0)
-       + '</b>, ключей <b>' + (a.keys || 0) + '</b>, вариантов <b>' + (a.variants || 0) + '</b>, признаков <b>' + (a.attrs || 0) + '</b>, городов <b>' + (a.cities || 0) + '</b>'
-       + ' · ' + x.in + '/' + x.out + ' ткн · ' + fmtCost(x.cost) + ' · ' + x.wall + 's</span>';
+       + (x.error ? T('<b style="color:var(--red)">ошибка</b> ') : '')
+       + (x.mode === 'build' ? T('построил') : T('добавил')) + T(': групп <b>') + (a.groups || 0) + T('</b>, запросов <b>') + (a.queries || 0)
+       + T('</b>, ключей <b>') + (a.keys || 0) + T('</b>, вариантов <b>') + (a.variants || 0) + T('</b>, признаков <b>') + (a.attrs || 0) + T('</b>, городов <b>') + (a.cities || 0) + '</b>'
+       + ' · ' + x.in + '/' + x.out + T(' ткн · ') + fmtCost(x.cost) + ' · ' + x.wall + 's</span>';
   });
   h += '</div>';
 
-  h += '<div class="mn-tools"><button class="bf-btn" onclick="copyIntents()">Копировать интенты (TSV)</button>'
-     + '<button class="bf-btn" onclick="dlIntents()">Скачать JSON</button></div>';
+  h += T('<div class="mn-tools"><button class="bf-btn" onclick="copyIntents()">Копировать интенты (TSV)</button>')
+     + T('<button class="bf-btn" onclick="dlIntents()">Скачать JSON</button></div>');
 
   // предмет и оси
-  h += '<div class="im-axes"><b>Предмет:</b> ' + esc(m.subject || '—')
+  h += T('<div class="im-axes"><b>Предмет:</b> ') + esc(m.subject || '—')
      + ((m.subject_aliases || []).length ? ' (' + esc(m.subject_aliases.join(', ')) + ')' : '')
-     + (m.subject_is_brand === true ? ' <span class="im-type">бренд</span>' : (m.subject_is_brand === false ? ' <span class="im-type">нарицательное</span>' : '')) + '<br>';
-  h += '<b>Варианты:</b> ' + ((m.variants || []).map(function(v) {
+     + (m.subject_is_brand === true ? T(' <span class="im-type">бренд</span>') : (m.subject_is_brand === false ? T(' <span class="im-type">нарицательное</span>') : '')) + '<br>';
+  h += T('<b>Варианты:</b> ') + ((m.variants || []).map(function(v) {
     var al = (v.aliases || []).length ? ' (' + esc(v.aliases.join(', ')) + ')' : '';
     var at = (v.attrs || []).length ? ' — ' + v.attrs.map(function(a) { return esc(a.name) + (a.period ? ' ' + esc(a.period) : ''); }).join(', ') : '';
     return '<span class="im-tag s' + v.stage + '" title="' + esc(v.by || '') + '">' + v.stage + '</span> ' + esc(v.name) + al + at;
   }).join('; ') || '—') + '<br>';
-  h += '<b>Этапы пути клиента:</b> ' + (esc((m.journey || []).join(' → ')) || '—') + '<br>';
-  h += '<b>Особенности ниши:</b> ' + (esc((m.specifics || []).join('; ')) || '—') + '<br>';   // v4.12
-  h += '<b>Города:</b> ' + (esc((m.cities || []).join(', ')) || '—') + '</div>';
+  h += T('<b>Этапы пути клиента:</b> ') + (esc((m.journey || []).join(' → ')) || '—') + '<br>';
+  h += T('<b>Особенности ниши:</b> ') + (esc((m.specifics || []).join('; ')) || '—') + '<br>';   // v4.12
+  h += T('<b>Города:</b> ') + (esc((m.cities || []).join(', ')) || '—') + '</div>';
 
   // дерево: макро → под-группа → (реальные ключи, запросы по шаблонам)
   var byGroup = {};
@@ -3256,13 +3273,13 @@ function renderIntents(d) {
     var subs = (m.groups || []).filter(function(g) { return g.macro === mac; });
     var n = subs.reduce(function(acc, g) { return acc + (byGroup[g.macro + '\u0001' + g.sub] || []).length; }, 0);
     var nk = subs.reduce(function(acc, g) { return acc + (g.keys || []).length; }, 0);
-    h += '<div class="im-macro"><span>' + esc(mac) + '</span><span>' + subs.length + ' под-групп · ' + nk + ' ключей · ' + n + ' интентов</span></div>';
+    h += '<div class="im-macro"><span>' + esc(mac) + '</span><span>' + subs.length + T(' под-групп · ') + nk + T(' ключей · ') + n + T(' интентов</span></div>');
     subs.forEach(function(g) {
       var kws = byGroup[g.macro + '\u0001' + g.sub] || [];
       h += '<details class="im-sub"><summary><span class="im-tag s' + g.stage + '" title="' + esc(g.by || '') + '">' + g.stage + '</span><b>' + esc(g.sub) + '</b>'
-         + '<span class="im-type">' + esc(g.type) + '</span><span class="im-scope ' + esc(g.scope) + '">' + (g.scope === 'common' ? 'общий этап' : 'по вариантам') + '</span>'
-         + '<span style="color:var(--tx3)">' + (g.keys || []).length + ' ключ. · ' + (g.queries || []).length + ' запр. · ' + kws.length + ' инт.</span></summary>';
-      (g.keys || []).forEach(function(k) { h += '<div class="im-key"><span class="im-type">ключ</span> ' + esc(k) + '</div>'; });
+         + '<span class="im-type">' + esc(TS(g.type)) + '</span><span class="im-scope ' + esc(g.scope) + '">' + (g.scope === 'common' ? T('общий этап') : T('по вариантам')) + '</span>'
+         + '<span style="color:var(--tx3)">' + (g.keys || []).length + T(' ключ. · ') + (g.queries || []).length + T(' запр. · ') + kws.length + T(' инт.</span></summary>');
+      (g.keys || []).forEach(function(k) { h += T('<div class="im-key"><span class="im-type">ключ</span> ') + esc(k) + '</div>'; });
       (g.queries || []).forEach(function(t) {
         var filled = kws.filter(function(x) { return x.source === t.q; });
         if (filled.length > 1) {            // размножено по вариантам/городам: исходный запрос модели — серой строкой, под ним подстановки
@@ -3277,21 +3294,21 @@ function renderIntents(d) {
   });
 
   stages.forEach(function(x) {
-    if (x.error) h += '<details class="mn-det"><summary style="color:var(--red)">Ошибка прохода ' + esc(String(x.stage)) + ' · ' + esc(x.model) + ': ' + esc(x.error) + '</summary><pre style="white-space:pre-wrap;font-size:11px;padding:8px 12px;margin:0;">' + esc(x.raw || '') + '</pre></details>';
-    else if (x.raw) h += '<details class="mn-det"><summary>Сырой ответ прохода ' + x.stage + ' · ' + esc(x.model) + '</summary><pre style="white-space:pre-wrap;font-size:11px;padding:8px 12px;margin:0;">' + esc(x.raw) + '</pre></details>';
+    if (x.error) h += T('<details class="mn-det"><summary style="color:var(--red)">Ошибка прохода ') + esc(String(x.stage)) + ' · ' + esc(x.model) + ': ' + esc(x.error) + '</summary><pre style="white-space:pre-wrap;font-size:11px;padding:8px 12px;margin:0;">' + esc(x.raw || '') + '</pre></details>';
+    else if (x.raw) h += T('<details class="mn-det"><summary>Сырой ответ прохода ') + x.stage + ' · ' + esc(x.model) + '</summary><pre style="white-space:pre-wrap;font-size:11px;padding:8px 12px;margin:0;">' + esc(x.raw) + '</pre></details>';
   });
   document.getElementById('intentContent').innerHTML = h;
 }
 function copyIntents() {
   // TSV: макро, под-группа, интент, тип, scope, вариант, признак, город — вставляется в таблицу как есть
   if (!lastIntents) return;
-  var rows = ['макро-группа\tпод-группа\tинтент\tтип\tscope\tисточник\tвариант\tгород\tисходный запрос'];
+  var rows = [T('макро-группа\tпод-группа\tинтент\tтип\tscope\tисточник\tвариант\tгород\tисходный запрос')];
   var cell = function(v) { return String(v || '').replace(/\t/g, ' '); };
   ((lastIntents.map || {}).groups || []).forEach(function(g) {          // v4.10: реальные ключи под-группы — первыми
-    (g.keys || []).forEach(function(k) { rows.push([g.macro, g.sub, k, g.type, g.scope, 'ключ', '', '', ''].map(cell).join('\t')); });
+    (g.keys || []).forEach(function(k) { rows.push([g.macro, g.sub, k, TS(g.type), g.scope, T('ключ'), '', '', ''].map(cell).join('\t')); });
   });
   (lastIntents.intents || []).forEach(function(x) {
-    rows.push([x.macro, x.sub, x.intent, x.type, x.scope, 'проход ' + x.stage, x.variant, x.city, x.source].map(cell).join('\t'));
+    rows.push([x.macro, x.sub, x.intent, TS(x.type), x.scope, T('проход ') + x.stage, x.variant, x.city, x.source].map(cell).join('\t'));
   });
   navigator.clipboard.writeText(rows.join('\n'));
 }
@@ -3306,12 +3323,12 @@ function dlIntents() {
 // ═══ v4.12: КАРТА КОНТЕНТА (дерево страниц из карты интентов, /api/content-map) ═══════════
 function setCmapButton(on) { document.getElementById('btnContentMap').disabled = !on; }
 async function runContentMap() {
-  if (!lastIntents || !lastIntents.map) { alert('Сначала «Список интентов»'); return; }
+  if (!lastIntents || !lastIntents.map) { alert(T('Сначала «Список интентов»')); return; }
   var st = document.getElementById('cmapStatus');
   setCmapButton(false);
   document.getElementById('resTabs').style.display = 'flex';
-  st.textContent = 'Страницы: дерево + распределение…';
-  opStart('Карта контента', 'Строим дерево страниц и раскладываем запросы');
+  st.textContent = T('Страницы: дерево + распределение…');
+  opStart(T('Карта контента'), T('Строим дерево страниц и раскладываем запросы'));
   var body = { seed: lastIntents.seed, region: lastIntents.region || '', language: lastIntents.language || '',
                map: lastIntents.map, intents: lastIntents.intents || [] };
   var t0 = Date.now();
@@ -3319,16 +3336,16 @@ async function runContentMap() {
     var r = await fetch(API[apiMode] + '/api/content-map',
       { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body) });
     var d = await r.json();
-    if (!r.ok || d.error) throw new Error(d.error || ('HTTP ' + r.status));
+    if (!r.ok || d.error) throw new Error(TS(d.error) || ('HTTP ' + r.status));
     lastCmap = d;
     renderCmap(d);
     addOpCost('cmap', (d.stats || {}).total_cost);                 // v4.14: в Total
-    st.textContent = 'Готово, ' + ((Date.now() - t0) / 1000).toFixed(1) + 's';
+    st.textContent = T('Готово, ') + ((Date.now() - t0) / 1000).toFixed(1) + 's';
     setOpTime('lblCostCmap', d, t0);                                        // app v1.4
     showTab('cmap');
     document.getElementById('summaryStats').scrollIntoView({behavior: 'smooth', block: 'start'});
     opDone();
-  } catch (e) { st.innerHTML = '<span style="color:var(--red)">' + esc(e.message) + '</span>'; opDone('Страницы: ' + e.message); }
+  } catch (e) { st.innerHTML = '<span style="color:var(--red)">' + esc(e.message) + '</span>'; opDone(T('Страницы: ') + e.message); }
   setCmapButton(true);
 }
 function renderCmap(d) {
@@ -3338,28 +3355,28 @@ function renderCmap(d) {
   lblSet('lblCostCmap');
   var b = document.getElementById('cmapBadge'); b.textContent = nodes.length; b.style.display = '';
   var stat = function(k, v) { return '<span>' + k + ' <b>' + v + '</b></span>'; };
-  var h = '<div class="mn-stats">' + stat('страниц', s.nodes || 0) + stat('вариантов', (s.variant || 0) + ' (+' + (s.generation || 0) + ' поколений)')
-        + stat('генериков', s.generic || 0) + stat('сравнений', s.compare || 0)
-        + stat('распределено', (s.assigned || 0) + ' (ключей ' + (s.keys || 0) + ')')
-        + stat('волны 1 / 2 / 3', (s.wave1 || 0) + ' / ' + (s.wave2 || 0) + ' / ' + (s.wave3 || 0))
-        + stat('цена', fmtCost(s.total_cost)) + stat('время', (s.total_wall || 0) + 's')
-        + (stg.error ? '<span style="color:var(--red)">слияние тем: ошибка, страницы = под-группы</span>' : '') + '</div>';
-  h += '<div class="mn-tools"><button class="bf-btn" onclick="dlCmapXlsx()">Скачать xlsx</button>'
-     + '<button class="bf-btn" onclick="copyCmap()">Копировать (TSV)</button>'
-     + '<button class="bf-btn" onclick="dlCmapJson()">Скачать JSON</button></div>';
-  var kindName = {hub: 'хаб', variant: 'вариант', generation: 'поколение', generic: 'генерик', compare: 'сравнение'};
+  var h = '<div class="mn-stats">' + stat(T('страниц'), s.nodes || 0) + stat(T('вариантов'), (s.variant || 0) + ' (+' + (s.generation || 0) + T(' поколений)'))
+        + stat(T('генериков'), s.generic || 0) + stat(T('сравнений'), s.compare || 0)
+        + stat(T('распределено'), (s.assigned || 0) + T(' (ключей ') + (s.keys || 0) + ')')
+        + stat(T('волны 1 / 2 / 3'), (s.wave1 || 0) + ' / ' + (s.wave2 || 0) + ' / ' + (s.wave3 || 0))
+        + stat(T('цена'), fmtCost(s.total_cost)) + stat(T('время'), (s.total_wall || 0) + 's')
+        + (stg.error ? T('<span style="color:var(--red)">слияние тем: ошибка, страницы = под-группы</span>') : '') + '</div>';
+  h += T('<div class="mn-tools"><button class="bf-btn" onclick="dlCmapXlsx()">Скачать xlsx</button>')
+     + T('<button class="bf-btn" onclick="copyCmap()">Копировать (TSV)</button>')
+     + T('<button class="bf-btn" onclick="dlCmapJson()">Скачать JSON</button></div>');
+  var kindName = {hub: T('хаб'), variant: T('вариант'), generation: T('поколение'), generic: T('генерик'), compare: T('сравнение')};
   var byParent = {};
   nodes.forEach(function(n) { (byParent[n.parent || ''] = byParent[n.parent || ''] || []).push(n); });
   var nodeHtml = function(n, gen) {
     var kids = byParent[n.id] || [];
     var x = '<details class="cm-node' + (gen ? ' gen' : '') + '"' + (n.kind === 'hub' ? ' open' : '') + '><summary>'
-          + '<span class="cm-wave w' + n.wave + '">волна ' + n.wave + '</span><span class="cm-kind">' + (kindName[n.kind] || esc(n.kind)) + '</span>'
+          + '<span class="cm-wave w' + n.wave + T('">волна ') + n.wave + '</span><span class="cm-kind">' + (kindName[n.kind] || esc(n.kind)) + '</span>'
           + '<b>' + esc(n.name) + '</b><span class="cm-slug">/' + esc(n.slug) + '</span>'
-          + '<span style="color:var(--tx3)">' + n.count + ' инт. · ' + n.keys + ' кл.' + (kids.length ? ' · ' + kids.length + ' стр.' : '') + '</span></summary>';
-    if ((n.blocks || []).length) x += '<div class="cm-meta">блоки на странице: ' + esc(n.blocks.join(', ')) + '</div>';
-    if ((n.groups || []).length) x += '<div class="cm-meta">под-группы: ' + esc(n.groups.join(' · ')) + '</div>';
+          + '<span style="color:var(--tx3)">' + n.count + T(' инт. · ') + n.keys + T(' кл.') + (kids.length ? ' · ' + kids.length + T(' стр.') : '') + '</span></summary>';
+    if ((n.blocks || []).length) x += T('<div class="cm-meta">блоки на странице: ') + esc(n.blocks.join(', ')) + '</div>';
+    if ((n.groups || []).length) x += T('<div class="cm-meta">под-группы: ') + esc(n.groups.join(' · ')) + '</div>';
     if ((n.cities || []).length) x += '<div class="cm-meta">serviceArea: ' + esc(n.cities.join(', ')) + '</div>';
-    (n.intents || []).forEach(function(i) { x += '<div class="cm-row' + (i.source === 'key' ? ' key' : '') + '">' + (i.source === 'key' ? '<span class="im-type">ключ</span> ' : '') + esc(i.intent) + '</div>'; });
+    (n.intents || []).forEach(function(i) { x += '<div class="cm-row' + (i.source === 'key' ? ' key' : '') + '">' + (i.source === 'key' ? T('<span class="im-type">ключ</span> ') : '') + esc(i.intent) + '</div>'; });
     x += '</details>';
     kids.forEach(function(k) { x += nodeHtml(k, true); });
     return x;
@@ -3373,21 +3390,21 @@ function cmapSheets() {
   // два листа в формате эталона: «Дерево» и «Распределение»
   var d = lastCmap, nodes = d.nodes || [], byId = {};
   nodes.forEach(function(n) { byId[n.id] = n; });
-  var tree = [['Узел', 'Тип', 'Родитель', 'URL', 'Вариант', 'Поколение', 'Период', 'Блоки на странице', 'Волна', 'Интентов', 'Ключей', 'serviceArea']];
+  var tree = [[T('Узел'), T('Тип'), T('Родитель'), 'URL', T('Вариант'), T('Поколение'), T('Период'), T('Блоки на странице'), T('Волна'), T('Интентов'), T('Ключей'), 'serviceArea']];
   nodes.forEach(function(n) {
     tree.push([n.name, n.kind, n.parent ? ((byId[n.parent] || {}).name || n.parent) : '', '/' + n.slug, n.variant || '', n.generation || '', n.period || '',
                (n.blocks || []).join(', '), n.wave, n.count, n.keys, (n.cities || []).join(', ')]);
   });
-  var assign = [['Интент', 'Источник', 'Макро-группа', 'Под-группа', 'Тип', 'Страница', 'URL']];
-  (d.assign || []).forEach(function(a) { assign.push([a.intent, a.source, a.macro, a.sub, a.type, a.node_name, '/' + a.slug]); });
+  var assign = [[T('Интент'), T('Источник'), T('Макро-группа'), T('Под-группа'), T('Тип'), T('Страница'), 'URL']];
+  (d.assign || []).forEach(function(a) { assign.push([a.intent, a.source, a.macro, a.sub, TS(a.type), a.node_name, '/' + a.slug]); });
   return {tree: tree, assign: assign};
 }
 function dlCmapXlsx() {
   if (!lastCmap) return;
-  if (typeof XLSX === 'undefined') { alert('Библиотека xlsx не загрузилась (нет интернета?) — используйте «Копировать (TSV)»'); return; }
+  if (typeof XLSX === 'undefined') { alert(T('Библиотека xlsx не загрузилась (нет интернета?) — используйте «Копировать (TSV)»')); return; }
   var sh = cmapSheets(), wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(sh.tree), 'Дерево');
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(sh.assign), 'Распределение');
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(sh.tree), T('Дерево'));
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(sh.assign), T('Распределение'));
   XLSX.writeFile(wb, 'content_map_' + Date.now() + '.xlsx');
 }
 function copyCmap() {
@@ -3417,18 +3434,18 @@ async function runPortraitChain() {
   // if (!lastIntents || !lastIntents.map) { alert('Сначала «Список интентов»'); return; }   // v4.13
   var st = document.getElementById('portraitStatus');
   if (!lastIntents || !lastIntents.map) {                           // v4.14: интентов нет → сначала собрать их тем же runIntents
-    st.textContent = 'Портрет: сначала собираю интенты…';
-    opStart('Портрет клиента', 'Шаг 1 из 2 — собираем интенты: предмет, этапы пути, группы запросов (до 4 минут)');
+    st.textContent = T('Портрет: сначала собираю интенты…');
+    opStart(T('Портрет клиента'), T('Шаг 1 из 2 — собираем интенты: предмет, этапы пути, группы запросов (до 4 минут)'));
     _opChain = true;
     try { await runIntents(); } finally { _opChain = false; }
-    if (!lastIntents || !lastIntents.map) { st.textContent = 'Портрет: интенты не собраны'; opDone('Интенты не собраны — портрет не построен'); return; }
-    opStep('Шаг 2 из 2 — строим портрет по собранным интентам (до минуты)');
+    if (!lastIntents || !lastIntents.map) { st.textContent = T('Портрет: интенты не собраны'); opDone(T('Интенты не собраны — портрет не построен')); return; }
+    opStep(T('Шаг 2 из 2 — строим портрет по собранным интентам (до минуты)'));
   } else {
-    opStart('Портрет клиента', 'Строим портрет по собранным интентам — до минуты');
+    opStart(T('Портрет клиента'), T('Строим портрет по собранным интентам — до минуты'));
   }
   setPortraitButton(false);
   document.getElementById('resTabs').style.display = 'flex';
-  st.textContent = 'Портрет: один вызов модели (до минуты)…';
+  st.textContent = T('Портрет: один вызов модели (до минуты)…');
   var body = { seed: lastIntents.seed, region: lastIntents.region || '', language: lastIntents.language || '',
                map: lastIntents.map };
   var t0 = Date.now();
@@ -3436,16 +3453,16 @@ async function runPortraitChain() {
     var r = await fetch(API[apiMode] + '/api/client-portrait',
       { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body) });
     var d = await r.json();
-    if (!r.ok || d.error) throw new Error(d.error || ('HTTP ' + r.status));
+    if (!r.ok || d.error) throw new Error(TS(d.error) || ('HTTP ' + r.status));
     lastPortrait = d;
     renderPortrait(d);
     addOpCost('portrait', (d.stats || {}).total_cost);             // v4.14: в Total
-    st.textContent = 'Готово, ' + ((Date.now() - t0) / 1000).toFixed(1) + 's';
+    st.textContent = T('Готово, ') + ((Date.now() - t0) / 1000).toFixed(1) + 's';
     setOpTime('lblCostPortrait', d, t0);                                        // app v1.4
     opDone();
     showTab('portrait');
     document.getElementById('summaryStats').scrollIntoView({behavior: 'smooth', block: 'start'});
-  } catch (e) { st.innerHTML = '<span style="color:var(--red)">' + esc(e.message) + '</span>'; opDone('Портрет: ' + e.message); }
+  } catch (e) { st.innerHTML = '<span style="color:var(--red)">' + esc(e.message) + '</span>'; opDone(T('Портрет: ') + e.message); }
   setPortraitButton(true);
 }
 function cpInline(s) {
@@ -3466,13 +3483,13 @@ function renderPortrait(d) {
   lblSet('lblCostPortrait');
   var b = document.getElementById('portraitBadge'); b.textContent = rows.length; b.style.display = '';
   var stat = function(k, v) { return '<span>' + k + ' <b>' + v + '</b></span>'; };
-  var h = '<div class="mn-stats">' + stat('категорий', rows.length) + stat('под-групп на входе', s.groups_in || 0)
-        + stat('токены in / out', (stg['in'] || 0) + ' / ' + (stg.out || 0))
-        + stat('цена', fmtCost(s.total_cost)) + stat('время', (s.total_wall || 0) + 's')
+  var h = '<div class="mn-stats">' + stat(T('категорий'), rows.length) + stat(T('под-групп на входе'), s.groups_in || 0)
+        + stat(T('токены in / out'), (stg['in'] || 0) + ' / ' + (stg.out || 0))
+        + stat(T('цена'), fmtCost(s.total_cost)) + stat(T('время'), (s.total_wall || 0) + 's')
         + stat('build', esc(d.build || '')) + '</div>';
-  h += '<div class="mn-tools"><button class="bf-btn" onclick="copyPortrait()">Копировать (Markdown)</button>'
-     + '<button class="bf-btn" onclick="dlPortraitXlsx()">Скачать xlsx</button>'
-     + '<button class="bf-btn" onclick="dlPortraitJson()">Скачать JSON</button></div>';
+  h += T('<div class="mn-tools"><button class="bf-btn" onclick="copyPortrait()">Копировать (Markdown)</button>')
+     + T('<button class="bf-btn" onclick="dlPortraitXlsx()">Скачать xlsx</button>')
+     + T('<button class="bf-btn" onclick="dlPortraitJson()">Скачать JSON</button></div>');
   if (rows.length) {
     rows.forEach(function(x) {
       h += '<div class="cp-row"><div class="cp-cat"><span class="cp-n">' + esc(String(x.n)) + '</span>' + esc(x.category) + '</div>'
@@ -3489,11 +3506,11 @@ function copyPortrait() {
 }
 function dlPortraitXlsx() {
   if (!lastPortrait) return;
-  if (typeof XLSX === 'undefined') { alert('Библиотека xlsx не загрузилась (нет интернета?) — используйте «Копировать (Markdown)»'); return; }
-  var aoa = [['№', 'Категория', 'Подробности']];
+  if (typeof XLSX === 'undefined') { alert(T('Библиотека xlsx не загрузилась (нет интернета?) — используйте «Копировать (Markdown)»')); return; }
+  var aoa = [['№', T('Категория'), T('Подробности')]];
   (lastPortrait.rows || []).forEach(function(x) { aoa.push([x.n, x.category, cpPlain(x.details)]); });
   var wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(aoa), 'Портрет');
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(aoa), T('Портрет'));
   XLSX.writeFile(wb, 'client_portrait_' + Date.now() + '.xlsx');
 }
 function dlPortraitJson() {
@@ -3507,7 +3524,7 @@ function dlPortraitJson() {
 function exportJSON() {
   // Полный ответ /api/apply-filters (та же структура, что экспорт index.html)
   // + clusters, чтобы один файл покрывал весь прогон.
-  if (!filteredData) { alert('Нет данных'); return; }
+  if (!filteredData) { alert(T('Нет данных')); return; }
   var out = Object.assign({}, filteredData);
   if (lastClusterData) out.clusters = lastClusterData;
   out._exported_from = 'autopilot';
@@ -3532,7 +3549,7 @@ function updateCities() {
   var sel  = document.getElementById('city');
   var data = CITIES[cc];
   if (!data) { sel.innerHTML = '<option value="">—</option>'; return; }
-  var html = '<option value="">— столица (' + data.def + ') —</option>';
+  var html = T('<option value="">— столица (') + data.def + ') —</option>';
   data.cities.forEach(function(c) { html += '<option value="' + c + '">' + c + '</option>'; });
   sel.innerHTML = html;
 }
@@ -3606,11 +3623,11 @@ document.querySelectorAll('.menu2 div.off').forEach(function(d) { d.addEventList
 function syncProjUI() {
   var sel = document.getElementById('project'), fp = document.getElementById('fProj'), menu = document.getElementById('fProjMenu');
   var cur = sel.options[sel.selectedIndex];
-  var label = cur ? cur.textContent.replace(/^\u00A0+/, '') : 'Без проекта';
+  var label = cur ? cur.textContent.replace(/^\u00A0+/, '') : T('Без проекта');
   var tn = Array.prototype.find.call(fp.childNodes, function(n) { return n.nodeType === 3; }); if (tn) tn.textContent = label;
   var h = '';
   [].forEach.call(sel.options, function(o) { h += '<div class="' + (o.value === sel.value ? 'on' : '') + '" data-v="' + esc(o.value) + '">' + esc(o.textContent) + '</div>'; });
-  h += '<div class="add" data-add="1">+ Новый проект</div>';
+  h += T('<div class="add" data-add="1">+ Новый проект</div>');
   menu.innerHTML = h;
   menu.querySelectorAll('div').forEach(function(d) { d.onclick = function(e) { e.stopPropagation(); fp.classList.remove('open');
     if (d.dataset.add) { if (!getKey()) { askKey('').then(function(k) { if (k) quickProject().then(syncProjUI); }); } else quickProject().then(syncProjUI); return; }
@@ -3634,7 +3651,7 @@ function opsShow(on) {
 function opsStage() {
   var s = [0, 1, 2, 3, 4].map(function(i) { return (document.getElementById('ps' + i) || {}).className || ''; });
   var rel = searchMode === 'relevant';
-  var stages = rel ? ['Подбираем синонимы и собираем подсказки', 'Группируем в кластеры'] : ['Собираем подсказки', 'Чистим: гео, тема, дубли', 'Группируем в кластеры'];
+  var stages = rel ? [T('Подбираем синонимы и собираем подсказки'), T('Группируем в кластеры')] : [T('Собираем подсказки'), T('Чистим: гео, тема, дубли'), T('Группируем в кластеры')];
   var idx = rel ? (/running/.test(s[4]) || /done/.test(s[4]) ? 1 : 0) : (/running|done/.test(s[4]) ? 2 : /running|done/.test(s[3]) ? 1 : 0);
   var err = s.some(function(x) { return /error/.test(x); });
   var fin = /done/.test(s[4]);
@@ -3644,13 +3661,13 @@ function opsStage() {
     clearInterval(_ops.timer);
     el.className = 'op show done';
     document.getElementById('opsStepN').textContent = '';
-    document.getElementById('opsStep').textContent = 'Готово за ' + ((Date.now() - _ops.t0) / 1000).toFixed(1) + ' с';
+    document.getElementById('opsStep').textContent = T('Готово за ') + ((Date.now() - _ops.t0) / 1000).toFixed(1) + T(' с');
     document.getElementById('opsBar').style.width = '100%';
     document.getElementById('opsTime').textContent = '';
     _ops.hideT = setTimeout(function() { opsShow(false); }, 1400);
     return;
   }
-  document.getElementById('opsStepN').textContent = 'шаг ' + (idx + 1) + ' из ' + stages.length;
+  document.getElementById('opsStepN').textContent = T('шаг ') + (idx + 1) + T(' из ') + stages.length;
   document.getElementById('opsStep').textContent = stages[idx];
   document.getElementById('opsBar').style.width = Math.min(95, ((idx + 0.5) / stages.length) * 100) + '%';
 }
@@ -3659,10 +3676,10 @@ st = function(i, s) {
   _stBase(i, s);
   if (s === 'running' && !document.getElementById('opSearch').classList.contains('show')) {
     _ops.t0 = Date.now(); clearInterval(_ops.timer);
-    document.getElementById('opsTitle').textContent = searchMode === 'relevant' ? 'Поиск · Релевантный' : 'Поиск · Прямой';
+    document.getElementById('opsTitle').textContent = searchMode === 'relevant' ? T('Поиск · Релевантный') : T('Поиск · Прямой');
     document.getElementById('opsBar').style.width = '0';
     opsShow(true);
-    _ops.timer = setInterval(function() { document.getElementById('opsTime').textContent = ((Date.now() - _ops.t0) / 1000).toFixed(1) + ' с'; }, 100);
+    _ops.timer = setInterval(function() { document.getElementById('opsTime').textContent = ((Date.now() - _ops.t0) / 1000).toFixed(1) + T(' с'); }, 100);
   }
   if (s === 'error') {
     clearInterval(_ops.timer);
@@ -3674,7 +3691,8 @@ st = function(i, s) {
 var _piBase = pi;
 pi = function(m) {
   _piBase(m);
-  if (/Ошибка/.test(m) && document.getElementById('opSearch').classList.contains('show')) {
+  // if (/Ошибка/.test(m) && …   // до i18n 0.1
+  if ((UI_LANG === 'en' ? /^(Search|Filtering|Relevant search) error:/ : /Ошибка/).test(m) && document.getElementById('opSearch').classList.contains('show')) {
     document.getElementById('opsStepN').textContent = ''; document.getElementById('opsStep').textContent = m;
   }
 };
@@ -3696,7 +3714,7 @@ function syncBands() {
 var _fabTT = null;
 function fabUpdate() {
   var fab = document.getElementById('selfab'), n = selectedKws.size;
-  fab.querySelector('.n').textContent = n; fab.classList.toggle('off', !n); fab.title = n ? '' : 'Отметьте ключи в таблице';
+  fab.querySelector('.n').textContent = n; fab.classList.toggle('off', !n); fab.title = n ? '' : T('Отметьте ключи в таблице');
   var op = document.getElementById('opProgress');                 // ключи выбраны — подсказка «сначала выберите ключи» больше не нужна
   if (n && op && /\bhint\b/.test(op.className)) { op.className = 'op op-progress'; document.getElementById('clSelBar').classList.remove('flash'); }
 }
@@ -3708,30 +3726,30 @@ document.getElementById('selfab').addEventListener('click', function(e) {
   var ks = Array.from(selectedKws), n = ks.length;
   if (b.dataset.a === 'copy') {
     var p = navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(ks.join('\n')).catch(function() { return fabCopyOld(ks.join('\n')); }) : fabCopyOld(ks.join('\n'));
-    p.then(function() { fabSay('Скопировано: ' + n); }, function() { fabSay('Не удалось скопировать'); });
+    p.then(function() { fabSay(T('Скопировано: ') + n); }, function() { fabSay(T('Не удалось скопировать')); });
   } else {
     var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + ks.join('\r\n')], {type: 'text/plain;charset=utf-8'}));
-    a.download = 'fgs_keys_' + (document.getElementById('seed').value.trim().replace(/\s+/g, '_') || 'run') + '.txt'; document.body.appendChild(a); a.click(); a.remove(); fabSay('Скачано: ' + n);
+    a.download = 'fgs_keys_' + (document.getElementById('seed').value.trim().replace(/\s+/g, '_') || 'run') + '.txt'; document.body.appendChild(a); a.click(); a.remove(); fabSay(T('Скачано: ') + n);
   }
 });
 
 // ─── отсеянные: одна свёрнутая группа; причина без внутренних названий слоёв; разблокировка возвращает ключ в чистые ───
 function blkReason(it) {
-  if (it.type === 'grey') return 'под вопросом';
+  if (it.type === 'grey') return T('под вопросом');
   var r = String(it.reason || '').replace(/^[A-Za-z0-9_.\- ]{1,24}:\s*/, '').trim();   // «l25: …» → «…»: слой фильтра — внутренняя кухня
   if (/^[A-Za-z0-9_.\-]+$/.test(r)) r = '';                        // только код слоя без текста причины — не показываем
-  return r || 'не прошёл фильтры';
+  return TR(r) || T('не прошёл фильтры');
 }
 function blkSync() {
   var g = document.getElementById('blk'), rows = [].slice.call(g.querySelectorAll('.xr input')), n = rows.filter(function(i) { return i.checked; }).length;
   var all = document.getElementById('blkAll'), ub = document.getElementById('blkUnlock');
   all.checked = rows.length > 0 && n === rows.length; all.indeterminate = n > 0 && n < rows.length;
-  ub.disabled = !n; ub.textContent = n ? 'Разблокировать · ' + n : 'Разблокировать';
+  ub.disabled = !n; ub.textContent = n ? T('Разблокировать · ') + n : T('Разблокировать');
 }
 document.getElementById('blkTg').onclick = function() { var g = document.getElementById('blk'), o = g.classList.toggle('open'); this.setAttribute('aria-expanded', o); };
 document.getElementById('blkAll').onchange = function() { var on = this.checked; document.querySelectorAll('#blk .xr input').forEach(function(i) { i.checked = on; }); if (on) { document.getElementById('blk').classList.add('open'); } blkSync(); };
 document.getElementById('blk').addEventListener('change', function(e) { if (e.target.closest('.xr')) blkSync(); });
-var UNLOCK_CLUSTER = 'Разблокированные вручную';
+var UNLOCK_CLUSTER = T('Разблокированные вручную');
 document.getElementById('blkUnlock').onclick = function() {
   var picked = [].filter.call(document.querySelectorAll('#blk .xr input'), function(i) { return i.checked; }).map(function(i) { return i.dataset.kw; });
   if (!picked.length || !filteredData) return;
@@ -3772,15 +3790,15 @@ function exportXLSX() {
 */
 // ─── экспорт в Excel (.xlsx через SheetJS): только чистые ключи и их кластеры ───
 function exportXLSX() {
-  if (!filteredData) { alert('Нет данных'); return; }
+  if (!filteredData) { alert(T('Нет данных')); return; }
   if (!window.XLSX) { exportCSV(); return; }                       // SheetJS не загрузился — CSV как раньше
-  var rows = [['Ключ', 'Кластер']], inCl = {};
+  var rows = [[T('Ключ'), T('Кластер')]], inCl = {};
   var cl = (lastClusterData && lastClusterData.clusters) || {};
-  Object.keys(cl).forEach(function(n) { (cl[n] || []).forEach(function(k) { inCl[k] = n === 'UNASSIGNED' ? 'Без кластера' : n; }); });
+  Object.keys(cl).forEach(function(n) { (cl[n] || []).forEach(function(k) { inCl[k] = n === 'UNASSIGNED' ? T('Без кластера') : n; }); });
   (filteredData.keywords || []).forEach(function(k) { rows.push([k, inCl[k] || '']); });
   var wb = XLSX.utils.book_new(), ws = XLSX.utils.aoa_to_sheet(rows);
   ws['!cols'] = [{wch: 48}, {wch: 34}];
-  XLSX.utils.book_append_sheet(wb, ws, 'Ключи');
+  XLSX.utils.book_append_sheet(wb, ws, T('Ключи'));
   XLSX.writeFile(wb, 'fgs_' + (document.getElementById('seed').value.trim().replace(/\s+/g, '_') || 'run') + '.xlsx');
 }
 
@@ -3811,8 +3829,8 @@ function needKeysHint() {
   showTab('keys');
   var el = document.getElementById('opProgress');
   el.className = 'op op-progress show hint';
-  document.getElementById('opTitle').textContent = 'Сначала выберите ключи';
-  document.getElementById('opStep').textContent = 'Отметьте галочками ключи, по которым будете рекламироваться, — минус-слова строятся от них.';
+  document.getElementById('opTitle').textContent = T('Сначала выберите ключи');
+  document.getElementById('opStep').textContent = T('Отметьте галочками ключи, по которым будете рекламироваться, — минус-слова строятся от них.');
   document.getElementById('opTime').textContent = '';
   opsPlace();
   var bar = document.getElementById('clSelBar'); bar.classList.remove('flash'); void bar.offsetWidth; bar.classList.add('flash');
@@ -3821,10 +3839,10 @@ function needKeysHint() {
 
 </script>
 <!-- pay_ui 0.1 (2026-11-27): пополнение через Paddle и удаление аккаунта. Откат = убрать следующую строку. -->
-<script src="pay.js?v=2"></script>
+<script src="pay.js?v=3"></script>
 <!-- kp_ui 0.3 (2026-11-28): колонки планировщика Google (частота, конкуренция, ставки, цена клика, цена лида), сортировка по клику на заголовок, метки источника ключа. Откат = убрать следующую строку. -->
-<script src="planner.js?v=4"></script>
+<script src="planner.js?v=5"></script>
 <!-- ledger_ui 0.1 (2026-11-29): вкладка «Платежи» в кабинете — пополнения и списания по дням, списания одной строкой на сид. Откат = убрать следующую строку. -->
-<script src="ledger.js?v=1"></script>
+<script src="ledger.js?v=2"></script>
 </body>
 </html>

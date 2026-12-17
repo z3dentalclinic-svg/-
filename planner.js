@@ -1,4 +1,4 @@
-/* planner.js — kp_ui 0.3 (Andrew, 2026-11-28): данные планировщика ключевых слов Google в таблице результатов.
+/* planner.js — kp_ui 0.5 (2026-12-17: строки через T() — английский интерфейс, i18n.js); kp_ui 0.3 (Andrew, 2026-11-28): данные планировщика ключевых слов Google в таблице результатов.
    0.4 (Andrew, 2026-12-11): плавающая кнопка «Скачать» у отмеченных ключей тоже выгружает Excel с метриками —
         те же колонки, что «Скачать Excel», только отмеченные ключи, в порядке таблицы (раньше — .txt с одними ключами).
         Без данных планировщика — Excel «Ключ / Кластер»; без SheetJS — .txt, как раньше. «Копировать» не менялось.
@@ -29,13 +29,15 @@
   // var BUILD = 'kp_ui 0.1';
   // var BUILD = 'kp_ui 0.2';
   // var BUILD = 'kp_ui 0.3';
-  var BUILD = 'kp_ui 0.4';
+  // var BUILD = 'kp_ui 0.4';
+  var BUILD = 'kp_ui 0.5';
+  var T = window.T || function (s) { return s; }, UI_LANG = window.UI_LANG || 'ru';   // i18n 0.1: нет i18n.js — язык русский
   window.KP_UI_BUILD = BUILD;
 
   function norm(s) { return String(s == null ? '' : s).toLowerCase().replace(/ё/g, 'е').replace(/\s+/g, ' ').trim(); }
   function run() { try { return (typeof filteredData !== 'undefined' && filteredData) ? filteredData : null; } catch (e) { return null; } }
   function clusters() { try { return (typeof lastClusterData !== 'undefined' && lastClusterData) ? lastClusterData : null; } catch (e) { return null; } }
-  function num(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' '); }
+  function num(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, UI_LANG === 'en' ? ',' : ' '); }
   function money(v) { return (v == null || isNaN(v)) ? null : Number(v).toFixed(2); }
 
   // ── конверсия сайта для расчёта цены лида (0.2) ──
@@ -82,6 +84,13 @@
         '#clusterContent.kp-on .kr .kpx.nil{color:#C9C7C1}' +
         '#clusterContent.kp-on .khead .kpx{font-family:inherit;font-size:10.5px;color:#9CA3AF;white-space:nowrap}' +
       '}' +
+      // 0.5: уже 1000px колонки планировщика скрыты, но «.khead span:last-child» из index.html показывал последнюю («цена лида»)
+      // поверх первого ключа и забирал оформление у «частоты» — прячем её и возвращаем оформление третьей ячейке
+      '@media (max-width:999.98px){' +
+        '#clusterContent.kp-on .khead .kpx{display:none}' +
+        '#clusterContent.kp-on .khead span:nth-child(3){display:flex;align-items:center;justify-content:center;height:100%;border-left:1px solid #ECE9E2;text-align:center}' +
+      '}' +
+      '@media (max-width:760px){#clusterContent.kp-on .khead span:nth-child(3){font-size:9px;letter-spacing:.3px;line-height:1.2}}' +
       '#clusterContent.kp-on .kr .fr.has{color:#111827;font-size:15px}' +
       '#clusterContent.kp-on .kr .fr:not(.has){color:#C9C7C1}' +
       '#clusterContent.kp-on .khead span.kps{cursor:pointer;user-select:none}' +
@@ -105,8 +114,8 @@
   function badge(kind) {
     var b = document.createElement('span');
     b.className = 'kpb' + (kind === 'both' ? ' both' : '');
-    b.textContent = kind === 'both' ? 'парсер + Google' : 'Google';
-    b.title = kind === 'both' ? 'Ключ найден и парсером, и планировщиком Google' : 'Ключ пришёл из планировщика Google';
+    b.textContent = kind === 'both' ? T('парсер + Google') : 'Google';
+    b.title = kind === 'both' ? T('Ключ найден и парсером, и планировщиком Google') : T('Ключ пришёл из планировщика Google');
     return b;
   }
   function setBadge(cell, kind) {
@@ -115,16 +124,16 @@
     if (old) old.remove();
     if (kind) cell.appendChild(badge(kind));
   }
-  var COMP = { LOW: 'низкая', MEDIUM: 'средняя', HIGH: 'высокая' };
-  var MONTHS = ['янв', 'фев', 'мар', 'апр', 'май', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
+  var COMP = { LOW: T('низкая'), MEDIUM: T('средняя'), HIGH: T('высокая') };
+  var MONTHS = [T('янв'), T('фев'), T('мар'), T('апр'), T('май'), T('июн'), T('июл'), T('авг'), T('сен'), T('окт'), T('ноя'), T('дек')];
   function seasonTitle(m) {
-    if (!m) return 'Google не дал данных по этому ключу';
+    if (!m) return T('Google не дал данных по этому ключу');
     var t = [];
     if (m.monthly && m.monthly.length) {
-      t.push('По месяцам: ' + m.monthly.map(function (x) { return MONTHS[x[1] - 1] + ' ' + String(x[0]).slice(2) + ' — ' + num(x[2]); }).join(', '));
+      t.push(T('По месяцам: ') + m.monthly.map(function (x) { return MONTHS[x[1] - 1] + ' ' + String(x[0]).slice(2) + ' — ' + num(x[2]); }).join(', '));
     }
-    if (m.merged_with && m.merged_with.length) t.push('Google считает тем же ключом: ' + m.merged_with.join(', '));
-    return t.join('\n') || 'Среднее число запросов в месяц за 12 месяцев';
+    if (m.merged_with && m.merged_with.length) t.push(T('Google считает тем же ключом: ') + m.merged_with.join(', '));
+    return t.join('\n') || T('Среднее число запросов в месяц за 12 месяцев');
   }
   function cell(text, title) {
     var c = document.createElement('span');
@@ -164,17 +173,17 @@
       for (j = 0; j < old.length; j++) old[j].remove();
       var ci = m && m.competition_index != null ? String(m.competition_index) + (COMP[m.competition] ? ' · ' + COMP[m.competition] : '') : '—';
       var lo = m ? money(m.bid_low) : null, hi = m ? money(m.bid_high) : null;
-      var bid = (lo != null && hi != null) ? lo + '–' + hi : (hi != null ? 'до ' + hi : (lo != null ? 'от ' + lo : '—'));
+      var bid = (lo != null && hi != null) ? lo + '–' + hi : (hi != null ? T('до ') + hi : (lo != null ? T('от ') + lo : '—'));
       var cpc = m ? money(m.cpc) : null;
-      row.appendChild(cell(ci, 'Индекс конкуренции Google Ads: 0 — нет рекламодателей, 100 — максимум'));
-      row.appendChild(cell(bid, 'Ставка для показа вверху страницы: нижняя и верхняя граница' + (cur ? ', ' + cur : '')));
-      row.appendChild(cell(cpc != null ? cpc : '—', 'Средняя цена клика по данным Google Ads' + (cur ? ', ' + cur : '')));
+      row.appendChild(cell(ci, T('Индекс конкуренции Google Ads: 0 — нет рекламодателей, 100 — максимум')));
+      row.appendChild(cell(bid, T('Ставка для показа вверху страницы: нижняя и верхняя граница') + (cur ? ', ' + cur : '')));
+      row.appendChild(cell(cpc != null ? cpc : '—', T('Средняя цена клика по данным Google Ads') + (cur ? ', ' + cur : '')));
       // 0.3: значения для сортировки (пусто = значения нет) и исходное место строки в кластере
       row._kp = [m && m.volume != null ? m.volume : null, m && m.competition_index != null ? m.competition_index : null,
                  m && m.bid_high != null ? m.bid_high : (m && m.bid_low != null ? m.bid_low : null), m && m.cpc != null ? m.cpc : null, lead(m)];
       if (row._kpi == null) row._kpi = i;
       var ld = lead(m), lc = cell(ld != null ? money(ld) : '—',
-        'Расчёт: цена клика ÷ конверсия сайта ' + getCR() + ' %. Это оценка, не данные Google; конверсию можно изменить над таблицей');
+        T('Расчёт: цена клика ÷ конверсия сайта ') + getCR() + T(' %. Это оценка, не данные Google; конверсию можно изменить над таблицей'));
       if (ld != null) lc.className += ' lead';
       row.appendChild(lc);
       var kx = row.querySelectorAll('.kpx'), q;                 // 0.3: прочерки — бледные
@@ -185,11 +194,11 @@
     for (i = 0; i < heads.length; i++) {
       if (heads[i].querySelector('.kpx')) continue;
       var third = heads[i].children[2];
-      if (third) third.title = 'Среднее число запросов в месяц по данным Google Ads';
-      heads[i].appendChild(cell('конкуренция'));
-      heads[i].appendChild(cell('ставка верха' + (cur ? ', ' + cur : '')));
-      heads[i].appendChild(cell('цена клика' + (cur ? ', ' + cur : '')));
-      heads[i].appendChild(cell('цена лида' + (cur ? ', ' + cur : ''), 'Цена клика ÷ конверсия сайта'));
+      if (third) third.title = T('Среднее число запросов в месяц по данным Google Ads');
+      heads[i].appendChild(cell(T('конкуренция')));
+      heads[i].appendChild(cell(T('ставка верха') + (cur ? ', ' + cur : '')));
+      heads[i].appendChild(cell(T('цена клика') + (cur ? ', ' + cur : '')));
+      heads[i].appendChild(cell(T('цена лида') + (cur ? ', ' + cur : ''), T('Цена клика ÷ конверсия сайта')));
     }
     sortable(host);
     applySort(host);
@@ -204,7 +213,7 @@
     var parser = P.parser_count || 0;
     try { if (typeof allKws !== 'undefined' && allKws && allKws.length) parser = allKws.length; } catch (e) { /* берём число с сервера */ }
     el.textContent = parser + P.ideas_new;
-    el.title = 'Парсер: ' + parser + ', планировщик Google: ' + P.ideas_new;
+    el.title = T('Парсер: ') + parser + T(', планировщик Google: ') + P.ideas_new;
   }
 
   // ── 0.3: сортировка по клику на заголовок ──
@@ -227,8 +236,8 @@
             applySort(host);
           };
         })(c - 2));                                                               // c=1 «Ключ» → -1, c=2 частота → 0 …
-        if (c > 1) sp[c].title = (sp[c].title ? sp[c].title + '. ' : '') + 'Нажмите, чтобы отсортировать';
-        else sp[c].title = 'Нажмите, чтобы вернуть исходный порядок';
+        if (c > 1) sp[c].title = (sp[c].title ? sp[c].title + '. ' : '') + T('Нажмите, чтобы отсортировать');
+        else sp[c].title = T('Нажмите, чтобы вернуть исходный порядок');
       }
     }
   }
@@ -269,17 +278,17 @@
     var by = P.by_source || {}, pl = by.planner || {}, both = by.both || {};
     var parts = [];
     if (P.ideas_error) {
-      parts.push('Планировщик Google сейчас не ответил — в результате только ключи парсера.');
+      parts.push(T('Планировщик Google сейчас не ответил — в результате только ключи парсера.'));
     } else {
-      parts.push('<span class="kpb">Google</span> планировщик добавил <b>' + (pl.valid || 0) + '</b> ' + plural(pl.valid || 0, 'ключ', 'ключа', 'ключей') +
-                 ', которых не нашёл парсер');
-      if (both.valid) parts.push('<span class="kpb both">парсер + Google</span> совпало <b>' + both.valid + '</b>');
+      parts.push(T('<span class="kpb">Google</span> планировщик добавил <b>') + (pl.valid || 0) + '</b> ' + plural(pl.valid || 0, T('ключ'), T('ключа'), T('ключей')) +
+                 T(', которых не нашёл парсер'));
+      if (both.valid) parts.push(T('<span class="kpb both">парсер + Google</span> совпало <b>') + both.valid + '</b>');
     }
-    if (P.metrics_error) parts.push('частота и ставки сейчас недоступны');
-    else parts.push('частота, конкуренция и ставки — данные Google Ads' + (P.currency ? ', ' + P.currency : ''));
+    if (P.metrics_error) parts.push(T('частота и ставки сейчас недоступны'));
+    else parts.push(T('частота, конкуренция и ставки — данные Google Ads') + (P.currency ? ', ' + P.currency : ''));
     // 0.2: конверсия сайта для колонки «цена лида» — меняется пользователем, запоминается в браузере
-    parts.push('<label title="Цена лида = цена клика ÷ конверсия сайта в заявку. По умолчанию ' + CR_DEFAULT +
-               ' %; впишите свою">конверсия сайта<input id="kpCR" type="number" min="0.1" max="100" step="0.1" value="' + getCR() + '">%</label>');
+    parts.push(T('<label title="Цена лида = цена клика ÷ конверсия сайта в заявку. По умолчанию ') + CR_DEFAULT +
+               T(' %; впишите свою">конверсия сайта<input id="kpCR" type="number" min="0.1" max="100" step="0.1" value="') + getCR() + '">%</label>');
     bar.innerHTML = parts.join(' · ');
     var inp = document.getElementById('kpCR');
     if (inp) inp.onchange = function () {
@@ -287,6 +296,7 @@
     };
   }
   function plural(n, one, few, many) {
+    if (UI_LANG === 'en') return Math.abs(n) === 1 ? one : many;
     var a = Math.abs(n) % 100, b = a % 10;
     if (a > 10 && a < 20) return many;
     if (b > 1 && b < 5) return few;
@@ -314,9 +324,9 @@
       if (!P || !P.metrics || !window.XLSX) return original.apply(this, arguments);
       try {
         var ix = indexes(d), cur = P.currency ? ', ' + P.currency : '';
-        var rows = [['Ключ', 'Кластер', 'Частота / мес', 'Конкуренция (0–100)', 'Ставка верха от' + cur, 'Ставка верха до' + cur, 'Цена клика' + cur, 'Цена лида при конверсии ' + getCR() + ' %' + cur, 'Источник']];
+        var rows = [[T('Ключ'), T('Кластер'), T('Частота / мес'), T('Конкуренция (0–100)'), T('Ставка верха от') + cur, T('Ставка верха до') + cur, T('Цена клика') + cur, T('Цена лида при конверсии ') + getCR() + ' %' + cur, T('Источник')]];
         var inCl = {}, lc = clusters(), cl = (lc && lc.clusters) || {};
-        Object.keys(cl).forEach(function (n) { (cl[n] || []).forEach(function (k) { inCl[k] = n === 'UNASSIGNED' ? 'Без кластера' : n; }); });
+        Object.keys(cl).forEach(function (n) { (cl[n] || []).forEach(function (k) { inCl[k] = n === 'UNASSIGNED' ? T('Без кластера') : n; }); });
         (d.keywords || []).forEach(function (k) {
           var text = typeof k === 'string' ? k : (k && (k.query || k.keyword)) || '';
           var m = ix.m[norm(text)] || {}, o = origin(ix.s[norm(text)]);
@@ -324,11 +334,11 @@
             m.volume != null ? m.volume : '', m.competition_index != null ? m.competition_index : '',
             m.bid_low != null ? m.bid_low : '', m.bid_high != null ? m.bid_high : '', m.cpc != null ? m.cpc : '',
             lead(m) != null ? Math.round(lead(m) * 100) / 100 : '',
-            o === 'planner' ? 'Google' : (o === 'both' ? 'парсер + Google' : 'парсер')]);
+            o === 'planner' ? 'Google' : (o === 'both' ? T('парсер + Google') : T('парсер'))]);
         });
         var wb = XLSX.utils.book_new(), ws = XLSX.utils.aoa_to_sheet(rows);
         ws['!cols'] = [{ wch: 48 }, { wch: 34 }, { wch: 14 }, { wch: 20 }, { wch: 18 }, { wch: 18 }, { wch: 16 }, { wch: 26 }, { wch: 18 }];
-        XLSX.utils.book_append_sheet(wb, ws, 'Ключи');
+        XLSX.utils.book_append_sheet(wb, ws, T('Ключи'));
         var seedEl = document.getElementById('seed');
         XLSX.writeFile(wb, 'fgs_' + ((seedEl && seedEl.value.trim().replace(/\s+/g, '_')) || 'run') + '.xlsx');
       } catch (e) {
@@ -350,10 +360,10 @@
     Object.keys(want).forEach(function (k) { if (!seen[k]) order.push(k); }); // отмеченные вне списка — в конец
     var ix = hasM ? indexes(d) : null, cur = hasM && P.currency ? ', ' + P.currency : '';
     var rows = hasM
-      ? [['Ключ', 'Кластер', 'Частота / мес', 'Конкуренция (0–100)', 'Ставка верха от' + cur, 'Ставка верха до' + cur, 'Цена клика' + cur, 'Цена лида при конверсии ' + getCR() + ' %' + cur, 'Источник']]
-      : [['Ключ', 'Кластер']];
+      ? [[T('Ключ'), T('Кластер'), T('Частота / мес'), T('Конкуренция (0–100)'), T('Ставка верха от') + cur, T('Ставка верха до') + cur, T('Цена клика') + cur, T('Цена лида при конверсии ') + getCR() + ' %' + cur, T('Источник')]]
+      : [[T('Ключ'), T('Кластер')]];
     var inCl = {}, lc = clusters(), cl = (lc && lc.clusters) || {};
-    Object.keys(cl).forEach(function (n) { (cl[n] || []).forEach(function (k) { inCl[k] = n === 'UNASSIGNED' ? 'Без кластера' : n; }); });
+    Object.keys(cl).forEach(function (n) { (cl[n] || []).forEach(function (k) { inCl[k] = n === 'UNASSIGNED' ? T('Без кластера') : n; }); });
     order.forEach(function (text) {
       if (!hasM) { rows.push([text, inCl[text] || '']); return; }
       var m = ix.m[norm(text)] || {}, o = origin(ix.s[norm(text)]);
@@ -361,13 +371,13 @@
         m.volume != null ? m.volume : '', m.competition_index != null ? m.competition_index : '',
         m.bid_low != null ? m.bid_low : '', m.bid_high != null ? m.bid_high : '', m.cpc != null ? m.cpc : '',
         lead(m) != null ? Math.round(lead(m) * 100) / 100 : '',
-        o === 'planner' ? 'Google' : (o === 'both' ? 'парсер + Google' : 'парсер')]);
+        o === 'planner' ? 'Google' : (o === 'both' ? T('парсер + Google') : T('парсер'))]);
     });
     var wb = XLSX.utils.book_new(), ws = XLSX.utils.aoa_to_sheet(rows);
     ws['!cols'] = hasM
       ? [{ wch: 48 }, { wch: 34 }, { wch: 14 }, { wch: 20 }, { wch: 18 }, { wch: 18 }, { wch: 16 }, { wch: 26 }, { wch: 18 }]
       : [{ wch: 48 }, { wch: 34 }];
-    XLSX.utils.book_append_sheet(wb, ws, 'Ключи');
+    XLSX.utils.book_append_sheet(wb, ws, T('Ключи'));
     var seedEl = document.getElementById('seed');
     XLSX.writeFile(wb, 'fgs_keys_' + ((seedEl && seedEl.value.trim().replace(/\s+/g, '_')) || 'run') + '.xlsx');
     return order.length;
@@ -385,7 +395,7 @@
       try {
         var n = exportSelected(sel);
         e.stopImmediatePropagation();
-        if (typeof fabSay === 'function') fabSay('Скачано: ' + n);
+        if (typeof fabSay === 'function') fabSay(T('Скачано: ') + n);
       } catch (err) { if (window.console) console.warn('[planner.js] fab excel:', err); }
     }, true);
   }
