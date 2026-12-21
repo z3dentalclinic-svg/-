@@ -6,7 +6,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Kaushan+Script&display=swap" rel="stylesheet">
 <!-- i18n 0.1 (2026-12-17): язык интерфейса, русский и английский. Откат = убрать следующую строку: страница останется только на русском. -->
-<script src="i18n.js?v=2"></script>
+<!-- до rg_ui 0.2: <script src="i18n.js?v=2"></script> -->
+<script src="i18n.js?v=3"></script><!-- rg_ui 0.2: названия 14 новых стран в словаре -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script><!-- экспорт Excel, карта контента, портрет -->
 <!-- app v2.3 (2026-12-17): прогон из истории грузится одновременно, с окном прогресса; коды фильтра L1.5 вместо причины отсева — «не по теме» -->
 <!-- app v2.2 (2026-11-22): вход через Google в окне входа (сервер ag_0.7: /access/google, /access/logout); вход по ключу остаётся -->
@@ -1044,8 +1045,12 @@ html:not([data-run="on"]) .after{display:none!important}
   </div>
   <div class="plate">
     <div class="filters">
-      <!-- закрытая бета: активны только Украина и русский; значения уходят в скрытые select#country / #language -->
+      <!-- закрытая бета: язык — только русский; страна — 15 стран RU-версии (rg_ui 0.2); значения уходят в скрытые select#country / #language -->
+      <!-- до rg_ui 0.2 (откат — вернуть эту строку и убрать следующую):
       <span class="fl" id="fCountry" onclick="tg(this)">Украина<div class="menu2"><div class="on">Украина</div><div class="off" title="Появится после беты">Польша</div><div class="off" title="Появится после беты">Германия</div></div></span><span class="dot">·</span>
+      -->
+      <!-- rg_ui 0.2 (2026-12-21, Andrew: «разблокировать новые страны и добавить их в селектор»): пункты меню строит syncCountryUI() из select#country; Польша и Германия — после беты -->
+      <span class="fl" id="fCountry" onclick="tg(this)">Украина<div class="menu2" id="fCountryMenu" style="max-height:60vh;overflow-y:auto"></div></span><span class="dot">·</span>
       <span class="fl" id="fLang" onclick="tg(this)">Русский<div class="menu2"><div class="on">Русский</div><div class="off" title="Появится после беты">Українська</div><div class="off" title="Появится после беты">English</div></div></span><span class="dot">·</span>
       <span class="fl" id="fProj" onclick="tg(this)">Без проекта<div class="menu2" id="fProjMenu"></div></span>
     </div>
@@ -1076,7 +1081,8 @@ html:not([data-run="on"]) .after{display:none!important}
   <!-- служебное (логика v1.4 пишет сюда; пользователю не показывается) -->
   <div class="legacy" aria-hidden="true">
     <button id="btnProd" class="active"></button><button id="btnLocal"></button><button id="btnCabinet"></button><button id="btnDirect" class="active"></button><button id="btnRelevant"></button>
-    <select id="country"><option value="ua" selected>UA</option><option value="ru">RU</option><option value="by">BY</option><option value="kz">KZ</option></select>
+    <!-- до rg_ui 0.2: <select id="country"><option value="ua" selected>UA</option><option value="ru">RU</option><option value="by">BY</option><option value="kz">KZ</option></select> -->
+    <select id="country" data-i18n-skip><option value="ua" selected>Украина</option><option value="ru">Россия</option><option value="by">Беларусь</option><option value="kz">Казахстан</option><option value="uz">Узбекистан</option><option value="kg">Кыргызстан</option><option value="tj">Таджикистан</option><option value="tm">Туркменистан</option><option value="az">Азербайджан</option><option value="am">Армения</option><option value="ge">Грузия</option><option value="md">Молдова</option><option value="lt">Литва</option><option value="lv">Латвия</option><option value="ee">Эстония</option></select>
     <select id="city"><option value="">—</option></select>
     <select id="language"><option value="ru" selected>RU</option><option value="en">EN</option></select>
     <select id="project" onchange="onProjectChange()"><option value="">Без проекта</option></select>
@@ -1434,7 +1440,8 @@ async function openSavedRun(rid) {
   stopLoad();
   replay = rep;
   document.getElementById('seed').value = run.seed || '';
-  if (run.region) { var c = document.getElementById('country'); if ([].some.call(c.options, function(o) { return o.value === run.region; })) c.value = run.region; }
+  // if (run.region) { var c = document.getElementById('country'); if ([].some.call(c.options, function(o) { return o.value === run.region; })) c.value = run.region; }   // до rg_ui 0.2
+  if (run.region) { var c = document.getElementById('country'); if ([].some.call(c.options, function(o) { return o.value === run.region; })) c.value = run.region; if (typeof syncCountryUI === 'function') syncCountryUI(); }
   if (run.language) { var l = document.getElementById('language'); if ([].some.call(l.options, function(o) { return o.value === run.language; })) l.value = run.language; }
   setSearchMode(run.mode === 'relevant' ? 'relevant' : 'direct');
   RUN_ID = rid;                                          // новые операции по этому прогону лягут в него же
@@ -1842,7 +1849,7 @@ async function loadRuns() {
     var cost = ov.role === 'tester' ? r.charged : r.cost;             // тестеру — списанное по сиду (все операции), владельцу — реальная цена
     var names = r.ops_names || r.ops || [];
     return '<div class="run"><div><div class="sd">' + esc(r.seed || T('(без сида)')) + '</div>' +
-      '<div class="mt">' + esc(when(r.updated_at)) + (r.region ? ' · ' + esc(String(r.region).toUpperCase() === 'UA' ? T('Украина') : r.region) : '') + (r.mode === 'relevant' ? T(' · релевантный') : '') +
+      '<div class="mt">' + esc(when(r.updated_at)) + (r.region ? ' · ' + esc(countryName(r.region)) : '')   /* до rg_ui 0.2: esc(String(r.region).toUpperCase() === 'UA' ? T('Украина') : r.region) */ + (r.mode === 'relevant' ? T(' · релевантный') : '') +
       (pj ? ' · <span class="pj">' + esc(pj.name) + '</span>' : T(' · без проекта')) + '</div>' +
       '<div class="ops">' + names.map(function(o) { return '<span>' + esc(TS(o)) + '</span>'; }).join('') + '</div>' +
       (r.feedback ? '<div class="fb"><span class="st">' + '\u2605'.repeat(r.feedback.rating || 0) + '</span>' + esc(r.feedback.text || '') + '</div>' : '') + '</div>' +
@@ -2186,6 +2193,12 @@ function setMode(m) {
 
 function enc(s) { return encodeURIComponent(s); }
 
+// rg_ui 0.2: название страны по коду из select#country (через T — английский интерфейс); незнакомый код — как есть
+function countryName(cc) {
+  var sel = document.getElementById('country'), v = String(cc || '').toLowerCase();
+  var o = sel && [].find.call(sel.options, function(x) { return x.value === v; });
+  return o ? T(o.textContent) : String(cc || '');
+}
 function esc(s) {
   if (!s) return '';
   var d = document.createElement('div');
@@ -2232,7 +2245,8 @@ function detectSeedTypo(seed, rawKeys) {
   var toks = {};
   rawKeys.forEach(function(k) {
     String(k).toLowerCase().split(/\s+/).forEach(function(w) {
-      w = w.replace(/[^a-z\u0430-\u044f\u0451\u0456\u0457\u0454\u04910-9]/g, '');
+      // w = w.replace(/[^a-z\u0430-\u044f\u0451\u0456\u0457\u0454\u04910-9]/g, '');   // до rg_ui 0.2: резал буквы ә қ ң ө ү ş ž ā ė …
+      w = w.replace(/[^\p{L}\p{N}]/gu, '');   // rg_ui 0.2: любые буквы и цифры
       if (w.length >= 3) toks[w] = (toks[w] || 0) + 1;
     });
   });
@@ -3669,6 +3683,20 @@ function syncProjUI() {
     sel.value = d.dataset.v; onProjectChange(); syncProjUI(); }; });
 }
 new MutationObserver(syncProjUI).observe(document.getElementById('project'), {childList: true});
+// rg_ui 0.2 (2026-12-21): меню страны строится из select#country; выбор пишет значение в select — его читают все запросы.
+// Названия — через T() (английский интерфейс); Польша и Германия — после беты.
+function syncCountryUI() {
+  var sel = document.getElementById('country'), fc = document.getElementById('fCountry'), menu = document.getElementById('fCountryMenu');
+  if (!sel || !fc || !menu) return;
+  var cur = sel.options[sel.selectedIndex];
+  var tn = Array.prototype.find.call(fc.childNodes, function(n) { return n.nodeType === 3; }); if (tn) tn.textContent = T(cur ? cur.textContent : 'Украина');
+  var h = '', soon = esc(T('Появится после беты'));
+  [].forEach.call(sel.options, function(o) { h += '<div class="' + (o.value === sel.value ? 'on' : '') + '" data-v="' + esc(o.value) + '">' + esc(T(o.textContent)) + '</div>'; });
+  h += '<div class="off" title="' + soon + '">' + esc(T('Польша')) + '</div><div class="off" title="' + soon + '">' + esc(T('Германия')) + '</div>';
+  menu.innerHTML = h;
+  menu.querySelectorAll('div').forEach(function(d) { d.onclick = function(e) { e.stopPropagation(); if (!d.dataset.v) return; fc.classList.remove('open'); sel.value = d.dataset.v; syncCountryUI(); }; });
+}
+syncCountryUI();
 
 // ─── прогресс поиска: этапы конвейера из st() (ps0..4) — окно под строкой; ошибки — из pi() ───
 var _ops = {t0: 0, timer: null, mode: 'direct', hideT: null};

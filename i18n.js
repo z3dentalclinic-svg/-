@@ -20,7 +20,8 @@
 (function () {
   'use strict';
   // var BUILD = 'i18n 0.1';
-  var BUILD = 'i18n 0.2';
+  // var BUILD = 'i18n 0.2';
+  var BUILD = 'i18n 0.3';   // 0.3 (2026-12-21): названия 14 стран RU-версии
   var SLOT = 'fgs_lang', BACK = 'fgs_lang_back';
   var LANGS = { ru: { name: 'Русский', locale: 'ru-RU' }, en: { name: 'English', locale: 'en-GB' } };
 
@@ -47,6 +48,10 @@
     // строка поиска
     'Русский': 'Russian', 'Українська': 'Ukrainian',
     'Украина': 'Ukraine', 'Польша': 'Poland', 'Германия': 'Germany', 'Появится после беты': 'Coming after the beta',
+    // rg_ui 0.2 (2026-12-21): страны RU-версии в меню страны
+    'Россия': 'Russia', 'Беларусь': 'Belarus', 'Казахстан': 'Kazakhstan', 'Узбекистан': 'Uzbekistan', 'Кыргызстан': 'Kyrgyzstan',
+    'Таджикистан': 'Tajikistan', 'Туркменистан': 'Turkmenistan', 'Азербайджан': 'Azerbaijan', 'Армения': 'Armenia', 'Грузия': 'Georgia',
+    'Молдова': 'Moldova', 'Литва': 'Lithuania', 'Латвия': 'Latvia', 'Эстония': 'Estonia',
     'Без проекта': 'No project', '+ Новый проект': '+ New project',
     'Ваша тема': 'Your topic',
     'Прямой': 'Direct', 'Поиск строго по ключу': 'Strictly your words',
