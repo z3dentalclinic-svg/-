@@ -1,4 +1,4 @@
-/* planner.js — kp_ui 0.5 (2026-12-17: строки через T() — английский интерфейс, i18n.js); kp_ui 0.3 (Andrew, 2026-11-28): данные планировщика ключевых слов Google в таблице результатов.
+/* planner.js — kp_ui 0.6 (2026-12-21: страна, по которой Google Ads данных не даёт, — как без планировщика); kp_ui 0.5 (2026-12-17: строки через T() — английский интерфейс, i18n.js); kp_ui 0.3 (Andrew, 2026-11-28): данные планировщика ключевых слов Google в таблице результатов.
    0.4 (Andrew, 2026-12-11): плавающая кнопка «Скачать» у отмеченных ключей тоже выгружает Excel с метриками —
         те же колонки, что «Скачать Excel», только отмеченные ключи, в порядке таблицы (раньше — .txt с одними ключами).
         Без данных планировщика — Excel «Ключ / Кластер»; без SheetJS — .txt, как раньше. «Копировать» не менялось.
@@ -30,10 +30,15 @@
   // var BUILD = 'kp_ui 0.2';
   // var BUILD = 'kp_ui 0.3';
   // var BUILD = 'kp_ui 0.4';
-  var BUILD = 'kp_ui 0.5';
+  // var BUILD = 'kp_ui 0.5';
+  var BUILD = 'kp_ui 0.6';
   var T = window.T || function (s) { return s; }, UI_LANG = window.UI_LANG || 'ru';   // i18n 0.1: нет i18n.js — язык русский
   window.KP_UI_BUILD = BUILD;
 
+  // kp_ui 0.6 (2026-12-21, Andrew: «вообще не надо ничего там писать»): по стране, где Google Ads данных планировщика не даёт
+  // (Россия; сервер kp_0.2 отвечает «Google Ads не даёт данных планировщика по стране XX»), страница — как без планировщика:
+  // ни строки над таблицей, ни пустых колонок Google, Excel — как без модуля.
+  function noCountryData(P) { return /не да[её]т данных планировщика/.test(String((P && P.ideas_error) || '') + ' ' + String((P && P.metrics_error) || '')); }
   function norm(s) { return String(s == null ? '' : s).toLowerCase().replace(/ё/g, 'е').replace(/\s+/g, ' ').trim(); }
   function run() { try { return (typeof filteredData !== 'undefined' && filteredData) ? filteredData : null; } catch (e) { return null; } }
   function clusters() { try { return (typeof lastClusterData !== 'undefined' && lastClusterData) ? lastClusterData : null; } catch (e) { return null; } }
@@ -149,7 +154,8 @@
     if (!host) return;
     var d = run(), P = d && d.planner;
     var bar = document.getElementById('kpBar');
-    if (!P || !P.metrics) {                     // данных планировщика нет — страница как до модуля
+    // if (!P || !P.metrics) {                  // до kp_ui 0.6
+    if (!P || !P.metrics || noCountryData(P)) {   // данных планировщика нет — страница как до модуля
       host.classList.remove('kp-on');
       if (bar) bar.remove();
       return;
@@ -321,7 +327,8 @@
   function exportWithPlanner(original) {
     return function () {
       var d = run(), P = d && d.planner;
-      if (!P || !P.metrics || !window.XLSX) return original.apply(this, arguments);
+      // if (!P || !P.metrics || !window.XLSX) return original.apply(this, arguments);   // до kp_ui 0.6
+      if (!P || !P.metrics || noCountryData(P) || !window.XLSX) return original.apply(this, arguments);
       try {
         var ix = indexes(d), cur = P.currency ? ', ' + P.currency : '';
         var rows = [[T('Ключ'), T('Кластер'), T('Частота / мес'), T('Конкуренция (0–100)'), T('Ставка верха от') + cur, T('Ставка верха до') + cur, T('Цена клика') + cur, T('Цена лида при конверсии ') + getCR() + ' %' + cur, T('Источник')]];
@@ -350,7 +357,8 @@
 
   // ── 0.4: плавающая «Скачать» у отмеченных ключей — Excel с теми же колонками, что «Скачать Excel» ──
   function exportSelected(ks) {
-    var d = run(), P = d && d.planner, hasM = !!(P && P.metrics);
+    // var d = run(), P = d && d.planner, hasM = !!(P && P.metrics);   // до kp_ui 0.6
+    var d = run(), P = d && d.planner, hasM = !!(P && P.metrics) && !noCountryData(P);
     var want = {}, seen = {}, order = [];
     ks.forEach(function (k) { if (k && k !== '*') want[k] = true; });
     ((d && d.keywords) || []).forEach(function (k) {                      // порядок — как в таблице
