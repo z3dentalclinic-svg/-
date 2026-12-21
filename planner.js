@@ -31,7 +31,8 @@
   // var BUILD = 'kp_ui 0.3';
   // var BUILD = 'kp_ui 0.4';
   // var BUILD = 'kp_ui 0.5';
-  var BUILD = 'kp_ui 0.6';
+  // var BUILD = 'kp_ui 0.6';
+  var BUILD = 'kp_ui 0.7';   // 0.7 (2026-12-21): в Excel «Частота Google / мес»
   var T = window.T || function (s) { return s; }, UI_LANG = window.UI_LANG || 'ru';   // i18n 0.1: нет i18n.js — язык русский
   window.KP_UI_BUILD = BUILD;
 
@@ -83,7 +84,10 @@
       '#kpBar input:focus{outline:none;border-color:#047857}' +
       '#clusterContent.kp-on .kpx.lead{color:#111827}' +
       '@media (min-width:1000px){' +
-        '#clusterContent.kp-on .khead,#clusterContent.kp-on .kr{grid-template-columns:40px minmax(0,1fr) 110px 120px 150px 130px 140px!important}' +
+        // '#clusterContent.kp-on .khead,#clusterContent.kp-on .kr{grid-template-columns:40px minmax(0,1fr) 110px 120px 150px 130px 140px!important}' +   // до kp_ui 0.7
+        // 0.7: «частота Google / мес» в одну строку — колонка частоты шире (110 → 150px)
+        '#clusterContent.kp-on .khead,#clusterContent.kp-on .kr{grid-template-columns:40px minmax(0,1fr) 150px 120px 150px 130px 140px!important}' +
+        '#clusterContent.kp-on .khead span:nth-child(3){white-space:nowrap}' +
         '#clusterContent.kp-on .kpx{display:flex;align-items:center;justify-content:center;height:100%;border-left:1px solid #ECE9E2;' +
           'font-family:var(--mono,monospace);font-size:15px;color:#111827}' +                 // 0.3: как у ключей (было 13.5px #6B7280)
         '#clusterContent.kp-on .kr .kpx.nil{color:#C9C7C1}' +
@@ -331,7 +335,8 @@
       if (!P || !P.metrics || noCountryData(P) || !window.XLSX) return original.apply(this, arguments);
       try {
         var ix = indexes(d), cur = P.currency ? ', ' + P.currency : '';
-        var rows = [[T('Ключ'), T('Кластер'), T('Частота / мес'), T('Конкуренция (0–100)'), T('Ставка верха от') + cur, T('Ставка верха до') + cur, T('Цена клика') + cur, T('Цена лида при конверсии ') + getCR() + ' %' + cur, T('Источник')]];
+        // var rows = [[T('Ключ'), T('Кластер'), T('Частота / мес'), T('Конкуренция (0–100)'), T('Ставка верха от') + cur, T('Ставка верха до') + cur, T('Цена клика') + cur, T('Цена лида при конверсии ') + getCR() + ' %' + cur, T('Источник')]];   // до kp_ui 0.7
+        var rows = [[T('Ключ'), T('Кластер'), T('Частота Google / мес'), T('Конкуренция (0–100)'), T('Ставка верха от') + cur, T('Ставка верха до') + cur, T('Цена клика') + cur, T('Цена лида при конверсии ') + getCR() + ' %' + cur, T('Источник')]];
         var inCl = {}, lc = clusters(), cl = (lc && lc.clusters) || {};
         Object.keys(cl).forEach(function (n) { (cl[n] || []).forEach(function (k) { inCl[k] = n === 'UNASSIGNED' ? T('Без кластера') : n; }); });
         (d.keywords || []).forEach(function (k) {
@@ -368,7 +373,8 @@
     Object.keys(want).forEach(function (k) { if (!seen[k]) order.push(k); }); // отмеченные вне списка — в конец
     var ix = hasM ? indexes(d) : null, cur = hasM && P.currency ? ', ' + P.currency : '';
     var rows = hasM
-      ? [[T('Ключ'), T('Кластер'), T('Частота / мес'), T('Конкуренция (0–100)'), T('Ставка верха от') + cur, T('Ставка верха до') + cur, T('Цена клика') + cur, T('Цена лида при конверсии ') + getCR() + ' %' + cur, T('Источник')]]
+      // ? [[T('Ключ'), T('Кластер'), T('Частота / мес'), T('Конкуренция (0–100)'), T('Ставка верха от') + cur, T('Ставка верха до') + cur, T('Цена клика') + cur, T('Цена лида при конверсии ') + getCR() + ' %' + cur, T('Источник')]]   // до kp_ui 0.7
+      ? [[T('Ключ'), T('Кластер'), T('Частота Google / мес'), T('Конкуренция (0–100)'), T('Ставка верха от') + cur, T('Ставка верха до') + cur, T('Цена клика') + cur, T('Цена лида при конверсии ') + getCR() + ' %' + cur, T('Источник')]]
       : [[T('Ключ'), T('Кластер')]];
     var inCl = {}, lc = clusters(), cl = (lc && lc.clusters) || {};
     Object.keys(cl).forEach(function (n) { (cl[n] || []).forEach(function (k) { inCl[k] = n === 'UNASSIGNED' ? T('Без кластера') : n; }); });

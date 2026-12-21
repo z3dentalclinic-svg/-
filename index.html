@@ -7,7 +7,8 @@
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Kaushan+Script&display=swap" rel="stylesheet">
 <!-- i18n 0.1 (2026-12-17): язык интерфейса, русский и английский. Откат = убрать следующую строку: страница останется только на русском. -->
 <!-- до rg_ui 0.2: <script src="i18n.js?v=2"></script> -->
-<script src="i18n.js?v=3"></script><!-- rg_ui 0.2: названия 14 новых стран в словаре -->
+<!-- до app v2.4: <script src="i18n.js?v=3"></script> -->
+<script src="i18n.js?v=4"></script><!-- rg_ui 0.2: названия стран; app v2.4: «Результаты по Google», «частота Google» -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script><!-- экспорт Excel, карта контента, портрет -->
 <!-- app v2.3 (2026-12-17): прогон из истории грузится одновременно, с окном прогресса; коды фильтра L1.5 вместо причины отсева — «не по теме» -->
 <!-- app v2.2 (2026-11-22): вход через Google в окне входа (сервер ag_0.7: /access/google, /access/logout); вход по ключу остаётся -->
@@ -329,6 +330,8 @@ html[data-st="demo"] .body{opacity:.82}
 .strip b.c{color:#0007E0}
 .strip b.dim{color:#C9C6BE;font-weight:500}
 
+.src-note{font-size:12px;color:#8A8A86;margin:0 0 8px 6px;letter-spacing:.2px}   /* app v2.4: «Результаты по Google» над счётчиками */
+.src-note b{color:#111827;font-weight:600}
 .strip small{white-space:nowrap;font-size:10px;letter-spacing:.8px;text-transform:uppercase;color:#8A8A86}
 .strip b{display:block;font-family:var(--mono);font-size:22px;font-weight:600;color:#111827;line-height:1}
 /* v-старые цвета сняты: .g/.a/.m/.t/.c заданы выше в палитре итогов */
@@ -1100,6 +1103,8 @@ html:not([data-run="on"]) .after{display:none!important}
 
   <div class="body" id="resBody">
     <div class="spend2 acc-strip" id="accStrip"></div>
+    <!-- app v2.4 (2026-12-21, Andrew: «указать, что это результаты по Google и частота Google»): подпись источника над счётчиками -->
+    <div class="src-note" id="srcNote">Результаты по <b>Google</b></div>
     <div class="strip" id="summaryStats">
       <div><b class="raw" id="stRaw">—</b><small>сырых</small></div>
       <div><b class="g" id="stValid">—</b><small>чистых</small></div>
@@ -2868,7 +2873,8 @@ function renderClusters(data) {                                 // app v2.1: р�
     }).join('');
     html += '<div class="cl' + (una ? ' una' : '') + '" id="' + gid + T('"><div class="band"><span class="l"><label class="cb bcb" title="Выбрать кластер целиком"><input type="checkbox" onchange="bandSel(\'') + gid + '\', this)"></label>' +
       '<span class="t">' + (una ? T('Без кластера') : esc(name)) + '</span></span><span class="r"><button class="chip" onclick="clusterSel(\'' + gid + T('\')">все</button><span class="cnt">') + size + '</span></span></div>' +
-      (idx === 0 ? T('<div class="khead"><span></span><span>Ключ</span><span title="Появится после беты">частота / мес</span></div>') : '') + rows + '</div>';   // колонка частоты — прочерки, пока нет данных (решение Andrew)
+      // (idx === 0 ? T('<div class="khead"><span></span><span>Ключ</span><span title="Появится после беты">частота / мес</span></div>') : '') + rows + '</div>';   // колонка частоты — прочерки, пока нет данных (решение Andrew)   // до app v2.4
+      (idx === 0 ? T('<div class="khead"><span></span><span>Ключ</span><span title="Появится после беты">частота Google / мес</span></div>') : '') + rows + '</div>';   // колонка частоты — прочерки, пока нет данных (решение Andrew)   // app v2.4: частота — Google
   });
   if (data.errors && data.errors.length) html = '<div class="err-box">' + data.errors.map(esc).join('<br>') + '</div>' + html;
   document.getElementById('clusterContent').innerHTML = html;
@@ -3907,7 +3913,8 @@ function needKeysHint() {
 <script src="pay.js?v=3"></script>
 <!-- kp_ui 0.3 (2026-11-28): колонки планировщика Google (частота, конкуренция, ставки, цена клика, цена лида), сортировка по клику на заголовок, метки источника ключа. Откат = убрать следующую строку. -->
 <!-- до kp_ui 0.6: <script src="planner.js?v=5"></script> -->
-<script src="planner.js?v=6"></script>
+<!-- до app v2.4: <script src="planner.js?v=6"></script> -->
+<script src="planner.js?v=7"></script>
 <!-- ledger_ui 0.1 (2026-11-29): вкладка «Платежи» в кабинете — пополнения и списания по дням, списания одной строкой на сид. Откат = убрать следующую строку. -->
 <script src="ledger.js?v=2"></script>
 </body>
