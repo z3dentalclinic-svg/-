@@ -32,7 +32,8 @@
   // var BUILD = 'kp_ui 0.4';
   // var BUILD = 'kp_ui 0.5';
   // var BUILD = 'kp_ui 0.6';
-  var BUILD = 'kp_ui 0.7';   // 0.7 (2026-12-21): в Excel «Частота Google / мес»
+  // var BUILD = 'kp_ui 0.7';   // 0.7 (2026-12-21): в Excel «Частота Google / мес»
+  var BUILD = 'kp_ui 0.8';   // 0.8 (2026-12-21): строка над таблицей — «Результаты собраны из поисковой системы Google» для всех стран
   var T = window.T || function (s) { return s; }, UI_LANG = window.UI_LANG || 'ru';   // i18n 0.1: нет i18n.js — язык русский
   window.KP_UI_BUILD = BUILD;
 
@@ -77,6 +78,8 @@
       '#kpBar{margin:0 0 12px;padding:10px 16px;border-radius:12px;background:#fff;color:#4B5563;font-size:13px;' +
         'box-shadow:0 1px 1px rgba(15,23,42,.03),0 6px 22px -6px rgba(15,23,42,.10)}' +
       '#kpBar b{color:#111827;font-weight:600}' +
+      '#kpBar .src{color:#111827;font-size:14px}' +                       // 0.8: «Результаты собраны из поисковой системы Google»
+      '#kpBar .src b{font-weight:700}' +
       '#kpBar .kpb{margin-left:0;margin-right:4px}' +
       '#kpBar label{white-space:nowrap}' +
       '#kpBar input{width:58px;margin:0 4px;padding:3px 6px;border:1px solid #D6D3CB;border-radius:6px;background:#fff;' +
@@ -86,7 +89,8 @@
       '@media (min-width:1000px){' +
         // '#clusterContent.kp-on .khead,#clusterContent.kp-on .kr{grid-template-columns:40px minmax(0,1fr) 110px 120px 150px 130px 140px!important}' +   // до kp_ui 0.7
         // 0.7: «частота Google / мес» в одну строку — колонка частоты шире (110 → 150px)
-        '#clusterContent.kp-on .khead,#clusterContent.kp-on .kr{grid-template-columns:40px minmax(0,1fr) 150px 120px 150px 130px 140px!important}' +
+        // '#clusterContent.kp-on .khead,#clusterContent.kp-on .kr{grid-template-columns:40px minmax(0,1fr) 150px 120px 150px 130px 140px!important}' +   // до kp_ui 0.8
+        '#clusterContent.kp-on .khead,#clusterContent.kp-on .kr{grid-template-columns:40px minmax(0,1fr) 165px 120px 150px 130px 140px!important}' +   // 0.8: место под стрелку сортировки
         '#clusterContent.kp-on .khead span:nth-child(3){white-space:nowrap}' +
         '#clusterContent.kp-on .kpx{display:flex;align-items:center;justify-content:center;height:100%;border-left:1px solid #ECE9E2;' +
           'font-family:var(--mono,monospace);font-size:15px;color:#111827}' +                 // 0.3: как у ключей (было 13.5px #6B7280)
@@ -161,7 +165,8 @@
     // if (!P || !P.metrics) {                  // до kp_ui 0.6
     if (!P || !P.metrics || noCountryData(P)) {   // данных планировщика нет — страница как до модуля
       host.classList.remove('kp-on');
-      if (bar) bar.remove();
+      // if (bar) bar.remove();                   // до kp_ui 0.8
+      css(); summary(host, d, null);              // 0.8: строка с источником — и без данных планировщика
       return;
     }
     css();
@@ -237,6 +242,7 @@
         sp[c]._kpBound = true;
         sp[c].className += ' kps';
         if (!sp[c]._kpLabel) sp[c]._kpLabel = sp[c].textContent;
+        if (!sp[c]._kpHTML) sp[c]._kpHTML = sp[c].innerHTML;   // 0.8: подпись с разметкой («частота <b>Google</b> / мес»)
         sp[c].addEventListener('click', (function (col) {
           return function () {
             if (col < 0) { sortState = { col: -1, dir: 0 }; }                       // «Ключ» — исходный порядок
@@ -271,7 +277,9 @@
       var sp = heads[h].children;
       for (c = 2; c < sp.length; c++) {
         var on = (c - 2) === col && dir;
-        if (sp[c]._kpLabel) sp[c].textContent = sp[c]._kpLabel + (on ? (dir < 0 ? ' \u25BC' : ' \u25B2') : '');
+        // if (sp[c]._kpLabel) sp[c].textContent = sp[c]._kpLabel + (on ? (dir < 0 ? ' \u25BC' : ' \u25B2') : '');   // до kp_ui 0.8
+        if (sp[c]._kpHTML) sp[c].innerHTML = sp[c]._kpHTML + (on ? (dir < 0 ? ' \u25BC' : ' \u25B2') : '');
+        else if (sp[c]._kpLabel) sp[c].textContent = sp[c]._kpLabel + (on ? (dir < 0 ? ' \u25BC' : ' \u25B2') : '');
         sp[c].classList.toggle('on', !!on);
       }
     }
@@ -285,15 +293,19 @@
       bar.id = 'kpBar';
       host.parentNode.insertBefore(bar, host);
     }
-    var by = P.by_source || {}, pl = by.planner || {}, both = by.both || {};
-    var parts = [];
-    if (P.ideas_error) {
-      parts.push(T('Планировщик Google сейчас не ответил — в результате только ключи парсера.'));
-    } else {
-      parts.push(T('<span class="kpb">Google</span> планировщик добавил <b>') + (pl.valid || 0) + '</b> ' + plural(pl.valid || 0, T('ключ'), T('ключа'), T('ключей')) +
-                 T(', которых не нашёл парсер'));
-      if (both.valid) parts.push(T('<span class="kpb both">парсер + Google</span> совпало <b>') + both.valid + '</b>');
-    }
+    // до kp_ui 0.8: сколько ключей добавил планировщик и сколько совпало с парсером
+    // var by = P.by_source || {}, pl = by.planner || {}, both = by.both || {};
+    // var parts = [];
+    // if (P.ideas_error) {
+    //   parts.push(T('Планировщик Google сейчас не ответил — в результате только ключи парсера.'));
+    // } else {
+    //   parts.push(T('<span class="kpb">Google</span> планировщик добавил <b>') + (pl.valid || 0) + '</b> ' + plural(pl.valid || 0, T('ключ'), T('ключа'), T('ключей')) +
+    //              T(', которых не нашёл парсер'));
+    //   if (both.valid) parts.push(T('<span class="kpb both">парсер + Google</span> совпало <b>') + both.valid + '</b>');
+    // }
+    // 0.8 (Andrew 21.12): вместо этого — откуда результаты; без данных планировщика (P = null) строка только из этого
+    var parts = ['<span class="src">' + T('Результаты собраны из поисковой системы {G}').replace('{G}', '<b>Google</b>') + '</span>'];
+    if (!P) { bar.innerHTML = parts[0]; return; }
     if (P.metrics_error) parts.push(T('частота и ставки сейчас недоступны'));
     else parts.push(T('частота, конкуренция и ставки — данные Google Ads') + (P.currency ? ', ' + P.currency : ''));
     // 0.2: конверсия сайта для колонки «цена лида» — меняется пользователем, запоминается в браузере

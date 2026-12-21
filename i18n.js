@@ -22,7 +22,8 @@
   // var BUILD = 'i18n 0.1';
   // var BUILD = 'i18n 0.2';
   // var BUILD = 'i18n 0.3';   // 0.3 (2026-12-21): названия 14 стран RU-версии
-  var BUILD = 'i18n 0.4';   // 0.4 (2026-12-21): «Результаты по Google», «частота Google / мес»
+  // var BUILD = 'i18n 0.4';   // 0.4 (2026-12-21): «Результаты по Google», «частота Google / мес»
+  var BUILD = 'i18n 0.5';   // 0.5 (2026-12-21): «Результаты собраны из поисковой системы Google»
   var SLOT = 'fgs_lang', BACK = 'fgs_lang_back';
   var LANGS = { ru: { name: 'Русский', locale: 'ru-RU' }, en: { name: 'English', locale: 'en-GB' } };
 
@@ -55,6 +56,7 @@
     'Молдова': 'Moldova', 'Литва': 'Lithuania', 'Латвия': 'Latvia', 'Эстония': 'Estonia',
     // app v2.4 (2026-12-21): источник результатов и частоты
     'Результаты по': 'Results from', 'частота Google / мес': 'Google searches / mo', 'Частота Google / мес': 'Google searches / mo',
+    'Результаты собраны из поисковой системы {G}': 'Results collected from the {G} search engine',   // app v2.5
     'Без проекта': 'No project', '+ Новый проект': '+ New project',
     'Ваша тема': 'Your topic',
     'Прямой': 'Direct', 'Поиск строго по ключу': 'Strictly your words',
