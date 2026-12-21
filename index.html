@@ -1056,7 +1056,8 @@ html:not([data-run="on"]) .after{display:none!important}
       <span class="fl" id="fCountry" onclick="tg(this)">Украина<div class="menu2"><div class="on">Украина</div><div class="off" title="Появится после беты">Польша</div><div class="off" title="Появится после беты">Германия</div></div></span><span class="dot">·</span>
       -->
       <!-- rg_ui 0.2 (2026-12-21, Andrew: «разблокировать новые страны и добавить их в селектор»): пункты меню строит syncCountryUI() из select#country; Польша и Германия — после беты -->
-      <span class="fl" id="fCountry" onclick="tg(this)">Украина<div class="menu2" id="fCountryMenu" style="max-height:60vh;overflow-y:auto"></div></span><span class="dot">·</span>
+      <!-- до app v2.6: <span class="fl" id="fCountry" onclick="tg(this)">Украина<div class="menu2" id="fCountryMenu" style="max-height:60vh;overflow-y:auto"></div></span><span class="dot">·</span> -->
+      <span class="fl" id="fCountry" onclick="tg(this)">Казахстан<div class="menu2" id="fCountryMenu" style="max-height:60vh;overflow-y:auto"></div></span><span class="dot">·</span>
       <span class="fl" id="fLang" onclick="tg(this)">Русский<div class="menu2"><div class="on">Русский</div><div class="off" title="Появится после беты">Українська</div><div class="off" title="Появится после беты">English</div></div></span><span class="dot">·</span>
       <span class="fl" id="fProj" onclick="tg(this)">Без проекта<div class="menu2" id="fProjMenu"></div></span>
     </div>
@@ -1088,7 +1089,11 @@ html:not([data-run="on"]) .after{display:none!important}
   <div class="legacy" aria-hidden="true">
     <button id="btnProd" class="active"></button><button id="btnLocal"></button><button id="btnCabinet"></button><button id="btnDirect" class="active"></button><button id="btnRelevant"></button>
     <!-- до rg_ui 0.2: <select id="country"><option value="ua" selected>UA</option><option value="ru">RU</option><option value="by">BY</option><option value="kz">KZ</option></select> -->
+    <!-- до app v2.6 (по умолчанию — Украина; откат — вернуть эту строку и убрать следующую):
     <select id="country" data-i18n-skip><option value="ua" selected>Украина</option><option value="ru">Россия</option><option value="by">Беларусь</option><option value="kz">Казахстан</option><option value="uz">Узбекистан</option><option value="kg">Кыргызстан</option><option value="tj">Таджикистан</option><option value="tm">Туркменистан</option><option value="az">Азербайджан</option><option value="am">Армения</option><option value="ge">Грузия</option><option value="md">Молдова</option><option value="lt">Литва</option><option value="lv">Латвия</option><option value="ee">Эстония</option></select>
+    -->
+    <!-- app v2.6 (2026-12-21, Andrew: «страной по умолчанию до выбора стран — Казахстан»): selected у kz -->
+    <select id="country" data-i18n-skip><option value="ua">Украина</option><option value="ru">Россия</option><option value="by">Беларусь</option><option value="kz" selected>Казахстан</option><option value="uz">Узбекистан</option><option value="kg">Кыргызстан</option><option value="tj">Таджикистан</option><option value="tm">Туркменистан</option><option value="az">Азербайджан</option><option value="am">Армения</option><option value="ge">Грузия</option><option value="md">Молдова</option><option value="lt">Литва</option><option value="lv">Латвия</option><option value="ee">Эстония</option></select>
     <select id="city"><option value="">—</option></select>
     <select id="language"><option value="ru" selected>RU</option><option value="en">EN</option></select>
     <select id="project" onchange="onProjectChange()"><option value="">Без проекта</option></select>
